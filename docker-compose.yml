@@ -9,9 +9,14 @@ services:
     ports: ["5432:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      # Por TCP (-h 127.0.0.1): na primeira arranque, a imagem PostGIS sobe um
+      # servidor temporário só no socket Unix para instalar as extensões e
+      # depois reinicia. Um pg_isready pelo socket diria "pronto" cedo demais.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d solvo"]
       interval: 5s
-      retries: 10
+      timeout: 5s
+      retries: 20
+      start_period: 30s
 
   redis:
     image: redis:7-alpine
@@ -33,6 +38,7 @@ services:
       SMS_BACKEND: apps.accounts.sms.ConsoleSMSBackend
     ports: ["8000:8000"]
     volumes: ["./backend:/app"]
+    restart: on-failure
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_started}
