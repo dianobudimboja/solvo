@@ -1,0 +1,84 @@
+from django.conf import settings
+from django.db import transaction
+from drf_spectacular.utils import extend_schema
+from rest_framework import generics, status
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from .models import OTPCode, User
+from .serializers import OTPRequestSerializer, OTPVerifySerializer, UserSerializer
+from .sms import send_sms
+
+
+class OTPRequestView(APIView):
+    serializer_class = OTPRequestSerializer
+    """Envia um código de 6 dígitos por SMS. Serve para registo e login."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "otp"
+
+    @extend_schema(request=OTPRequestSerializer, responses={202: None})
+    def post(self, request):
+        serializer = OTPRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        phone = serializer.validated_data["phone"]
+
+        if OTPCode.recent_count(phone) >= settings.OTP_MAX_PER_WINDOW:
+            return Response(
+                {"detail": "Pediste vários códigos seguidos. Espera alguns minutos."},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+        _, code = OTPCode.issue(phone)
+        send_sms(phone, f"Solvo: o teu código é {code}. Expira em 5 minutos.")
+        return Response({"detail": "Código enviado."}, status=status.HTTP_202_ACCEPTED)
+
+
+class OTPVerifyView(APIView):
+    serializer_class = OTPVerifySerializer
+    """Confirma o código e devolve tokens JWT. Cria a conta se não existir."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "otp"
+
+    @extend_schema(request=OTPVerifySerializer)
+    def post(self, request):
+        serializer = OTPVerifySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        phone = serializer.validated_data["phone"]
+        code = serializer.validated_data["code"]
+
+        otp = OTPCode.objects.filter(phone=phone, used_at__isnull=True).first()
+        if otp is None or not otp.verify(code):
+            return Response(
+                {"detail": "Código inválido ou expirado."}, status=status.HTTP_400_BAD_REQUEST
+            )
+
+        with transaction.atomic():
+            user, created = User.objects.get_or_create(phone=phone)
+            if not user.is_phone_verified:
+                user.is_phone_verified = True
+                user.save(update_fields=["is_phone_verified"])
+        if not user.is_active:
+            return Response({"detail": "Conta suspensa."}, status=status.HTTP_403_FORBIDDEN)
+
+        refresh = RefreshToken.for_user(user)
+        return Response(
+            {
+                "access": str(refresh.access_token),
+                "refresh": str(refresh),
+                "is_new": created,
+                "user": UserSerializer(user, context={"request": request}).data,
+            }
+        )
+
+
+class MeView(generics.RetrieveUpdateAPIView):
+    serializer_class = UserSerializer
+
+    def get_object(self):
+        return self.request.user
