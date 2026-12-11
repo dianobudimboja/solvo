@@ -19,7 +19,7 @@ Este repositório tem o MVP: a API (`backend/`) e a app móvel (`mobile/`). Prod
 mobile/   App Expo (React Native + TypeScript, Expo Router, TanStack Query)
 backend/  Django 5.1 + DRF + PostGIS + Channels (WebSocket)
           apps/accounts      Contas por telefone + OTP por SMS, JWT
-          apps/catalog       14 verticais, 80 serviços (seed editável no admin)
+          apps/catalog       14 verticais, 66 serviços (seed editável no admin)
           apps/providers     Perfis de prestador, ofertas, portefólio, pesquisa geográfica
           apps/marketplace   Pedidos, propostas, serviços (jobs), avaliações
           apps/chat          Conversas, mensagens, WebSocket, máscara de telefones

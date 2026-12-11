@@ -18,7 +18,9 @@ env = environ.Env(
     SMS_BACKEND=(str, "apps.accounts.sms.ConsoleSMSBackend"),
     PROVIDER_REQUIRE_VERIFICATION=(bool, True),
 )
-environ.Env.read_env(BASE_DIR / ".env")
+# No Docker as variáveis vêm do compose; o .env é só para correr sem Docker.
+if (BASE_DIR / ".env").exists():
+    environ.Env.read_env(BASE_DIR / ".env")
 
 SECRET_KEY = env("SECRET_KEY", default="dev-insecure-change-me")
 DEBUG = env("DEBUG")
@@ -151,5 +153,9 @@ SEARCH_MAX_RADIUS_KM = 50
 LOGGING = {
     "version": 1,
     "handlers": {"console": {"class": "logging.StreamHandler"}},
-    "loggers": {"apps": {"handlers": ["console"], "level": "INFO"}},
+    "loggers": {
+        "apps": {"handlers": ["console"], "level": "INFO"},
+        # Mostra "Listening on TCP address ..." no arranque.
+        "daphne": {"handlers": ["console"], "level": "INFO"},
+    },
 }
