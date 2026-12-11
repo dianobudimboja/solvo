@@ -1,0 +1,41 @@
+# Ambiente de desenvolvimento completo: docker compose up
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: solvo
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  backend:
+    build: ./backend
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py seed_categories &&
+             python manage.py seed_demo &&
+             daphne -b 0.0.0.0 -p 8000 config.asgi:application"
+    environment:
+      DEBUG: "True"
+      SECRET_KEY: dev-only-change-me-dev-only-change-me-dev-only
+      ALLOWED_HOSTS: "*"
+      DATABASE_URL: postgis://postgres:postgres@db:5432/solvo
+      REDIS_URL: redis://redis:6379/0
+      SMS_BACKEND: apps.accounts.sms.ConsoleSMSBackend
+    ports: ["8000:8000"]
+    volumes: ["./backend:/app"]
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_started}
+
+volumes:
+  pgdata:

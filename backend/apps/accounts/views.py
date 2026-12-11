@@ -19,7 +19,7 @@ class OTPRequestView(APIView):
 
     permission_classes = [AllowAny]
     throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "otp"
+    throttle_scope = "otp_request"
 
     @extend_schema(request=OTPRequestSerializer, responses={202: None})
     def post(self, request):
@@ -43,7 +43,7 @@ class OTPVerifyView(APIView):
 
     permission_classes = [AllowAny]
     throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "otp"
+    throttle_scope = "otp_verify"
 
     @extend_schema(request=OTPVerifySerializer)
     def post(self, request):

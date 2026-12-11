@@ -1,0 +1,135 @@
+# Solvo
+
+> Diz o que precisas. O Solvo resolve.
+
+Plataforma angolana que liga quem precisa de um serviço a quem o sabe fazer, sejam prestadores individuais ou empresas. Há dois caminhos para contratar:
+
+1. **Procurar:** o cliente pesquisa prestadores verificados por categoria e distância, e contrata directamente.
+2. **Publicar:** o cliente publica o que precisa e os prestadores da zona respondem com propostas.
+
+Os dois caminhos acabam no mesmo ciclo: **pedido → aceite → em curso → concluído → avaliação mútua**.
+
+Este repositório tem o MVP: a API (`backend/`) e a app móvel (`mobile/`). Produto, arquitectura e roadmap estão no *Documento de Produto*. Cores, tipografia e logótipo estão na *Identidade Visual*. Uma organização **Cientificando**.
+
+---
+
+## Arquitectura
+
+```
+mobile/   App Expo (React Native + TypeScript, Expo Router, TanStack Query)
+backend/  Django 5.1 + DRF + PostGIS + Channels (WebSocket)
+          apps/accounts      Contas por telefone + OTP por SMS, JWT
+          apps/catalog       14 verticais, 80 serviços (seed editável no admin)
+          apps/providers     Perfis de prestador, ofertas, portefólio, pesquisa geográfica
+          apps/marketplace   Pedidos, propostas, serviços (jobs), avaliações
+          apps/chat          Conversas, mensagens, WebSocket, máscara de telefones
+          apps/moderation    Denúncias e suspensão de contas
+```
+
+### Decisões que importam
+
+- **PostGIS com `geography`:** as distâncias saem em metros reais e a pesquisa usa índice espacial (GiST). Um prestador só aparece a um cliente se a distância entre os dois couber **no raio do prestador** e **no raio da pesquisa**.
+- **Uma vertical cobre os seus serviços:** quem escolhe "Beleza ao domicílio" aparece em manicure, cabeleireiro, tranças, etc.
+- **Contacto protegido:** o telefone de cada lado só fica visível depois do aceite. Antes disso, os números escritos no chat aparecem escondidos. Isto protege os dois lados e mantém o serviço registado (e avaliável) na plataforma.
+- **Verificação manual:** só prestadores verificados (BI e selfie, aprovados no admin) aparecem na pesquisa e podem enviar propostas. Desliga-se com `PROVIDER_REQUIRE_VERIFICATION=False`.
+- **Regras num só sítio:** todas as transições de estado estão em `apps/marketplace/services.py`, testadas sem HTTP. As views só validam a entrada e chamam os serviços.
+- **OTP seguro:** guarda-se apenas o hash HMAC do código. Cada código expira em 5 minutos e aceita no máximo 5 tentativas. Cada número pode pedir até 3 códigos a cada 10 minutos. O limite por IP é generoso, porque muitos clientes em Angola partilham o IP da operadora (CGNAT).
+
+---
+
+## Correr localmente
+
+### Opção A: Docker (mais simples)
+
+```bash
+docker compose up --build
+```
+
+Este comando arranca o PostGIS, o Redis e a API em `http://localhost:8000`, já com as categorias e 15 prestadores de demonstração em Talatona, Morro Bento, Benfica e Camama. Os códigos SMS aparecem no log do contentor `backend`.
+
+### Opção B: sem Docker
+
+Precisas de PostgreSQL com PostGIS e de GDAL (`sudo apt install postgresql-16-postgis-3 gdal-bin` no Ubuntu).
+
+```bash
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env                    # ajusta DATABASE_URL se for preciso
+createdb solvo && psql solvo -c "CREATE EXTENSION postgis;"
+python manage.py migrate
+python manage.py seed_categories
+python manage.py seed_demo              # só com DEBUG=True
+python manage.py createsuperuser        # pede o telefone e a palavra-passe do admin
+daphne -b 0.0.0.0 -p 8000 config.asgi:application
+```
+
+- Documentação da API (Swagger): <http://localhost:8000/api/docs/>
+- Admin (verificação de prestadores, denúncias): <http://localhost:8000/admin/>
+
+### App móvel
+
+```bash
+cd mobile
+npm install
+cp .env.example .env    # EXPO_PUBLIC_API_URL: 10.0.2.2 no emulador Android, IP da rede num telemóvel
+npx expo start
+```
+
+A app usa módulos nativos (localização, câmara, armazenamento seguro), por isso precisa de uma *development build* (`npx expo run:android`) ou de `eas build --profile development`. Para entrar como prestador de demonstração, usa o número `999 000 000` (Joana Nails). O código chega pelo log da API.
+
+---
+
+## Testes
+
+```bash
+cd backend && pytest            # 45 testes sobre PostGIS real
+cd mobile && npx tsc --noEmit   # verificação de tipos
+```
+
+Os testes do backend cobrem:
+
+- normalização de telefones;
+- OTP: hash, expiração, limite de tentativas e limite de pedidos;
+- pesquisa por raio, por categoria e por avaliação;
+- prestadores não verificados escondidos;
+- fluxo completo: proposta → aceite → contacto → concluído → avaliações e média;
+- contratação directa;
+- cancelamentos que reabrem o pedido;
+- permissões;
+- chat: máscara de telefones antes do aceite, mensagens não lidas e WebSocket com JWT.
+
+O CI (GitHub Actions) corre ruff, migrações pendentes, pytest e `tsc` em cada push.
+
+---
+
+## API, resumo
+
+| Método | Endpoint | O que faz |
+| --- | --- | --- |
+| POST | `/api/v1/auth/otp/request/` | Envia o código por SMS |
+| POST | `/api/v1/auth/otp/verify/` | Confirma o código; devolve JWT (cria a conta se não existir) |
+| GET/PATCH | `/api/v1/me/` | A minha conta |
+| GET | `/api/v1/categories/` | Verticais e serviços |
+| GET | `/api/v1/providers/?lat=&lng=&category=&q=&order=` | Pesquisa geográfica |
+| GET | `/api/v1/providers/{id}/` · `/reviews/` | Perfil público e avaliações |
+| GET/POST/PATCH | `/api/v1/providers/me/` | Tornar-me prestador / gerir o perfil (inclui BI e selfie) |
+| CRUD | `/api/v1/providers/me/offers/` · `/photos/` | Serviços oferecidos e portefólio |
+| GET/POST | `/api/v1/requests/` · `/{id}/cancel/` · `/{id}/proposals/` | Pedidos do cliente |
+| GET | `/api/v1/requests/nearby/` · POST `/{id}/propose/` | Feed do prestador e envio de proposta |
+| POST | `/api/v1/proposals/{id}/accept/` · `/reject/` · `/withdraw/` | Decidir propostas |
+| GET/POST | `/api/v1/jobs/` | Os meus serviços; contratação directa |
+| POST | `/api/v1/jobs/{id}/accept/` · `/decline/` · `/start/` · `/complete/` · `/cancel/` · `/review/` | Ciclo do serviço |
+| GET/POST | `/api/v1/conversations/{id}/messages/?after=` | Chat (também por `ws://…/ws/chat/{id}/?token=`) |
+| POST | `/api/v1/reports/` | Denunciar um utilizador |
+
+---
+
+## Antes de produção
+
+- [ ] Integrar um fornecedor de SMS real (subclasse de `BaseSMSBackend` em `apps/accounts/sms.py`).
+- [ ] Guardar ficheiros num armazenamento S3-compatível (BI, selfies e portefólio não podem ficar no disco do servidor).
+- [ ] Notificações push (Expo Push) para novas propostas, aceites e mensagens.
+- [ ] Rever os requisitos da Lei n.º 22/11 de Protecção de Dados Pessoais e da APD para os documentos de identificação.
+- [ ] Pagamentos na app via Multicaixa Express (fase 2 do roadmap).
+- [ ] Termos de utilização e política de privacidade.

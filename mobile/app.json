@@ -1,0 +1,62 @@
+{
+  "expo": {
+    "name": "Solvo",
+    "slug": "solvo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ao.cientificando.solvo",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "O Solvo usa a tua localização para mostrar prestadores perto de ti."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0B1B33",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "ao.cientificando.solvo",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-font",
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#FFFFFF",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#0A1222"
+          }
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O Solvo usa as tuas fotos para a verificação de identidade e o portefólio.",
+          "cameraPermission": "O Solvo usa a câmara para a selfie de verificação."
+        }
+      ]
+    ],
+    "scheme": "solvo",
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

@@ -105,7 +105,9 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
-    "DEFAULT_THROTTLE_RATES": {"otp": "5/min"},
+    # Limites por IP generosos: em Angola muitos clientes partilham o IP da
+    # operadora (CGNAT). O limite apertado é por número (ver OTP_MAX_*).
+    "DEFAULT_THROTTLE_RATES": {"otp_request": "20/min", "otp_verify": "30/min"},
 }
 
 SIMPLE_JWT = {
