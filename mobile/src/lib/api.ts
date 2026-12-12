@@ -4,9 +4,29 @@
  * O endereço vem de EXPO_PUBLIC_API_URL (ver .env.example). No emulador
  * Android, "localhost" do computador é 10.0.2.2.
  */
+import Constants from 'expo-constants';
+
 import { storage } from './storage';
 
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/$/, '');
+const PRIVATE = /^https?:\/\/(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
+const IP_OR_LOCAL = /^(\d{1,3}(\.\d{1,3}){3}|localhost)$/;
+
+/**
+ * Em desenvolvimento, se a API configurada for um endereço da rede local,
+ * usa o mesmo IP de onde o telemóvel carregou a app (servidor do Expo),
+ * porta 8000. Assim, quando o hotspot dá outro IP ao computador, a app
+ * continua a encontrar o backend sem editar o .env.
+ */
+function resolveApiUrl(): string {
+  const configured = process.env.EXPO_PUBLIC_API_URL;
+  const devHost = Constants.expoConfig?.hostUri?.split(':')[0];
+  if (__DEV__ && devHost && IP_OR_LOCAL.test(devHost) && (!configured || PRIVATE.test(configured))) {
+    return `http://${devHost}:8000`;
+  }
+  return (configured ?? 'http://localhost:8000').replace(/\/$/, '');
+}
+
+export const API_URL = resolveApiUrl();
 const KEYS = { access: 'solvo.access', refresh: 'solvo.refresh' };
 
 let accessToken: string | null = null;
@@ -103,7 +123,9 @@ export async function api<T>(path: string, opts: Options = {}, retry = true): Pr
       body: isForm ? (opts.body as FormData) : opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     });
   } catch {
-    throw new ApiError(0, 'Sem ligação. Verifica a tua internet e tenta outra vez.');
+    throw new ApiError(0, __DEV__
+      ? `Sem ligação ao servidor (${API_URL}). Confirma que o Docker está a correr e que o telemóvel está na mesma rede.`
+      : 'Sem ligação. Verifica a tua internet e tenta outra vez.');
   }
 
   if (res.status === 401 && retry && refreshToken) {
@@ -120,7 +142,9 @@ export async function api<T>(path: string, opts: Options = {}, retry = true): Pr
     if (__DEV__) console.warn(`[api] ${res.status} ${url} devolveu não-JSON:`, text.slice(0, 300));
     throw new ApiError(res.status, res.status >= 500
       ? `O servidor teve um problema (erro ${res.status}). Tenta outra vez dentro de momentos.`
-      : `Resposta inesperada do servidor (erro ${res.status}). Confirma o endereço da API.`);
+      : __DEV__
+        ? `${API_URL} não respondeu como a API do Solvo (HTTP ${res.status}). Outro serviço está nesse endereço.`
+        : `Resposta inesperada do servidor (erro ${res.status}).`);
   }
   if (!res.ok) throw new ApiError(res.status, data);
   return data as T;
@@ -129,3 +153,5 @@ export async function api<T>(path: string, opts: Options = {}, retry = true): Pr
 export function wsUrl(path: string) {
   return `${API_URL.replace(/^http/, 'ws')}${path}?token=${accessToken ?? ''}`;
 }
+
+if (__DEV__) console.log('[api] API_URL =', API_URL);
