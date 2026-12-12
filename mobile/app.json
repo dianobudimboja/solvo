@@ -58,6 +58,18 @@
     "scheme": "solvo",
     "experiments": {
       "typedRoutes": false
-    }
+    },
+    "extra": {
+      "androidMaps": false,
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "4cdcc427-9ab3-4623-a93a-c044a9b3ed17"
+      }
+    },
+    "owner": "dianobudimboja"
   }
 }
