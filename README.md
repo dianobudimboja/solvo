@@ -194,8 +194,10 @@ cria o catálogo. Criar o primeiro administrador: Shell do serviço →
 `python manage.py createsuperuser`.
 
 ### 3. Keep-alive
-GitHub → Settings → Secrets and variables → Actions → **Variables** →
-`SOLVO_API_URL=https://solvo-api.onrender.com`.
+Já activo: `.github/workflows/keep-alive.yml` faz ping a
+`https://solvo-api-ecpj.onrender.com/health/` de 10 em 10 min. Para apontar
+para outro URL: GitHub → Settings → Secrets and variables → Actions →
+**Variables** → `SOLVO_API_URL`.
 
 ### 4. App (EAS)
 ```bash

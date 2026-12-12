@@ -23,9 +23,9 @@ services:
       - key: SECRET_KEY
         generateValue: true
       - key: ALLOWED_HOSTS
-        value: solvo-api.onrender.com
+        value: solvo-api-ecpj.onrender.com
       - key: CSRF_TRUSTED_ORIGINS
-        value: https://solvo-api.onrender.com
+        value: https://solvo-api-ecpj.onrender.com
       # Supabase → Project Settings → Database → Connection string (Session pooler, porta 5432).
       # Trocar o prefixo postgresql:// por postgis://
       - key: DATABASE_URL

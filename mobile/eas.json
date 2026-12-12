@@ -16,14 +16,14 @@
       "android": { "buildType": "apk" },
       "env": {
         "APP_ENV": "preview",
-        "EXPO_PUBLIC_API_URL": "https://solvo-api.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://solvo-api-ecpj.onrender.com"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
         "APP_ENV": "production",
-        "EXPO_PUBLIC_API_URL": "https://solvo-api.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://solvo-api-ecpj.onrender.com"
       }
     }
   },

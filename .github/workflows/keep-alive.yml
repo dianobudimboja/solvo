@@ -2,9 +2,8 @@
 # tráfego) e, de caminho, o Supabase (pausa após 7 dias sem actividade): o
 # /health/ faz uma consulta à base de dados.
 #
-# Configurar: Settings → Secrets and variables → Actions → Variables →
-#   SOLVO_API_URL = https://solvo-api.onrender.com
-# Sem a variável, o workflow não faz nada.
+# URL: variável SOLVO_API_URL (Settings → Secrets and variables → Actions →
+# Variables), se existir; senão, o serviço de produção no Render.
 #
 # Notas: o GitHub pode atrasar execuções agendadas em horas de pico; e
 # desactiva workflows agendados após 60 dias sem actividade no repositório.
@@ -19,10 +18,11 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     timeout-minutes: 4
-    if: vars.SOLVO_API_URL != ''
+    env:
+      SOLVO_API_URL: ${{ vars.SOLVO_API_URL || 'https://solvo-api-ecpj.onrender.com' }}
     steps:
       - name: Ping /health/
         run: |
           # Um arranque a frio no Render demora cerca de 1 minuto: esperar.
           curl --fail --silent --show-error --retry 3 --retry-delay 20 \
-               --max-time 120 "${{ vars.SOLVO_API_URL }}/health/"
+               --max-time 120 "$SOLVO_API_URL/health/"
