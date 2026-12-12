@@ -5,6 +5,7 @@
  * Android, "localhost" do computador é 10.0.2.2.
  */
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 
 import { storage } from './storage';
 
@@ -115,14 +116,18 @@ export async function api<T>(path: string, opts: Options = {}, retry = true): Pr
   if (!isForm && opts.body !== undefined) headers['Content-Type'] = 'application/json';
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
-  let res: Response;
+  const method = opts.method ?? (opts.body !== undefined ? 'POST' : 'GET');
+  let res: { status: number; ok: boolean; text: () => Promise<string> };
   try {
-    res = await fetch(url.toString(), {
-      method: opts.method ?? (opts.body !== undefined ? 'POST' : 'GET'),
-      headers,
-      body: isForm ? (opts.body as FormData) : opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-    });
-  } catch {
+    res = isForm && Platform.OS !== 'web'
+      ? await sendMultipartNative(url.toString(), method, headers, opts.body as FormData)
+      : await fetch(url.toString(), {
+          method,
+          headers,
+          body: isForm ? (opts.body as FormData) : opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+        });
+  } catch (err) {
+    if (__DEV__) console.warn(`[api] ${method} ${url} falhou antes de chegar ao servidor:`, err);
     throw new ApiError(0, __DEV__
       ? `Sem ligação ao servidor (${API_URL}). Confirma que o Docker está a correr e que o telemóvel está na mesma rede.`
       : 'Sem ligação. Verifica a tua internet e tenta outra vez.');
@@ -155,3 +160,29 @@ export function wsUrl(path: string) {
 }
 
 if (__DEV__) console.log('[api] API_URL =', API_URL);
+
+/**
+ * Envio de ficheiros (multipart) no iOS/Android.
+ *
+ * No Expo SDK 58 o `fetch` global é o `expo/fetch`, que NÃO aceita partes do
+ * FormData no formato do React Native `{ uri, name, type }` (só Blob/bytes):
+ * o pedido falhava antes de sair do telemóvel. O XMLHttpRequest continua a
+ * ser o do React Native, que lê o ficheiro directamente do disco no lado
+ * nativo e faz streaming — sem carregar a imagem para a memória do JS.
+ */
+function sendMultipartNative(url: string, method: string, headers: Record<string, string>, body: FormData) {
+  return new Promise<{ status: number; ok: boolean; text: () => Promise<string> }>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    // Não definir Content-Type: o XHR acrescenta o boundary do multipart.
+    Object.entries(headers).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+    xhr.timeout = 60_000;
+    xhr.onload = () => {
+      const text = xhr.responseText ?? '';
+      resolve({ status: xhr.status, ok: xhr.status >= 200 && xhr.status < 300, text: async () => text });
+    };
+    xhr.onerror = () => reject(new TypeError('Falha de rede no envio do ficheiro'));
+    xhr.ontimeout = () => reject(new TypeError('O envio demorou demasiado'));
+    xhr.send(body);
+  });
+}

@@ -21,6 +21,8 @@ export async function pickImage(source: ImageSource, opts: { front?: boolean } =
     allowsEditing: true,
     aspect: [1, 1],
     quality: 0.85,
+    // iPhone: pede JPEG em vez de HEIC (o servidor só aceita JPEG/PNG/WebP).
+    preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
   };
   if (source === 'camera') {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
@@ -38,8 +40,10 @@ export async function pickImage(source: ImageSource, opts: { front?: boolean } =
 /** Envia a imagem em multipart (campo `image`) para `path` e devolve a resposta. */
 export async function uploadImage<T>(path: string, asset: ImagePicker.ImagePickerAsset): Promise<T> {
   const form = new FormData();
-  const type = asset.mimeType ?? 'image/jpeg';
-  const name = asset.fileName ?? `foto.${type.split('/')[1] ?? 'jpg'}`;
+  // Depois do recorte o iOS/Android entrega JPEG; o nome original pode ainda
+  // dizer .HEIC, por isso o nome é gerado a partir do tipo real.
+  const type = asset.mimeType && asset.mimeType.startsWith('image/') ? asset.mimeType : 'image/jpeg';
+  const name = `foto.${type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg'}`;
   if (Platform.OS === 'web') {
     // No browser o FormData precisa de um Blob verdadeiro.
     const blob = await (await fetch(asset.uri)).blob();
