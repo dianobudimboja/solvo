@@ -1,3 +1,5 @@
+import pytest
+
 from .conftest import CACUACO, MORRO_BENTO, TALATONA, VIANA
 
 
@@ -143,3 +145,41 @@ def test_offers_only_for_categories_in_profile(as_user, make_provider):
         "/api/v1/providers/me/offers/", {"category": "canalizacao", "title": "Canos"}, format="json"
     )
     assert bad.status_code == 400
+
+
+@pytest.mark.parametrize(
+    "q",
+    ["canalizador", "canalizacao", "Canalização", "torneira", "kiala", "canal porta"],
+)
+def test_pesquisa_tolera_acentos_profissao_e_varias_palavras(anon, make_provider, q):
+    kiala = make_provider("Kiala Reparações", slugs=("canalizacao",), price=8000)
+    kiala.bio = "Reparo torneiras e portas."
+    kiala.save()
+    make_provider("Joana Nails")  # manicure: nunca deve aparecer
+
+    names, _ = search(anon, q=q)
+
+    assert names == ["Kiala Reparações"]
+
+
+def test_pesquisa_exige_todas_as_palavras(anon, make_provider):
+    make_provider("Kiala Reparações", slugs=("canalizacao",))
+    names, _ = search(anon, q="canalizacao manicure")
+    assert names == []
+
+
+def test_mapa_so_mostra_o_ponto_exacto_das_empresas(anon, as_user, make_provider):
+    empresa = make_provider("Frio Total", kind="company")
+    joana = make_provider("Joana Nails", kind="individual")
+
+    assert anon.get(f"/api/v1/providers/{joana.pk}/").data["map_location"] is None
+    loc = anon.get(f"/api/v1/providers/{empresa.pk}/").data["map_location"]
+    assert loc == {"lat": pytest.approx(TALATONA[0]), "lng": pytest.approx(TALATONA[1])}
+
+    # A empresa muda o ponto no mapa (ex.: arrastou o marcador para a loja).
+    r = as_user(empresa.user).patch(
+        "/api/v1/providers/me/", {"location": {"lat": -8.8383, "lng": 13.2344}}, format="json"
+    )
+    assert r.status_code == 200, r.data
+    loc = anon.get(f"/api/v1/providers/{empresa.pk}/").data["map_location"]
+    assert loc == {"lat": pytest.approx(-8.8383), "lng": pytest.approx(13.2344)}

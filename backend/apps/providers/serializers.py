@@ -70,10 +70,15 @@ class ProviderDetailSerializer(ProviderCardSerializer):
     offers = serializers.SerializerMethodField()
     photos = PortfolioPhotoSerializer(many=True, read_only=True)
     user_id = serializers.IntegerField(source="user.id", read_only=True)
+    # Ponto exacto no mapa: só para empresas (morada comercial). Prestadores
+    # individuais trabalham muitas vezes a partir de casa — esses mostram
+    # apenas a zona (address_text) e a distância, nunca as coordenadas.
+    map_location = serializers.SerializerMethodField()
 
     class Meta(ProviderCardSerializer.Meta):
         fields = ProviderCardSerializer.Meta.fields + [
             "user_id",
+            "map_location",
             "bio",
             "radius_km",
             "is_available",
@@ -81,6 +86,11 @@ class ProviderDetailSerializer(ProviderCardSerializer):
             "photos",
             "created_at",
         ]
+
+    def get_map_location(self, obj) -> dict | None:
+        if obj.kind != ProviderProfile.Kind.COMPANY or obj.location is None:
+            return None
+        return {"lat": round(obj.location.y, 6), "lng": round(obj.location.x, 6)}
 
     @extend_schema_field(OfferSerializer(many=True))
     def get_offers(self, obj):

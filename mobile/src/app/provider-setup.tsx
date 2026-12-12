@@ -1,17 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
+import { Crosshair } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { LocationMap } from '@/components/map/LocationMap';
 import { PhotoEditor } from '@/components/PhotoEditor';
 import { Button, Chip, ErrorText, Field, Loading, Row, Screen, Segmented, T, VerifiedBadge } from '@/components/ui';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useCurrentLocation } from '@/lib/location';
-import { space } from '@/lib/theme';
+import { space, useColors } from '@/lib/theme';
 import { uploadImage } from '@/lib/media';
-import type { Category, MyProviderProfile, User } from '@/lib/types';
+import type { Category, LatLng, MyProviderProfile, User } from '@/lib/types';
 
 const RADII = [5, 10, 15, 25];
 
@@ -109,6 +112,7 @@ export default function ProviderSetup() {
 
       <Field label="Zona onde trabalhas" value={area} onChangeText={setArea} placeholder="Ex.: Talatona, Luanda"
         hint={existing.data ? undefined : 'O ponto de partida é a tua localização actual.'} />
+      {existing.data && existing.data.kind === kind ? <MapLocationEditor profile={existing.data} /> : null}
       <View style={{ gap: space[2] }}>
         <T v="label">Até que distância te deslocas?</T>
         <Row>{RADII.map((r) => <Chip key={r} label={`${r} km`} selected={radiusKm === r} onPress={() => setRadiusKm(r)} />)}</Row>
@@ -213,5 +217,64 @@ function ProfilePhoto({ profile }: { profile: MyProviderProfile }) {
         </T>
       </View>
     </Row>
+  );
+}
+
+/**
+ * Ponto no mapa. Empresas: é a morada que os clientes vêem no perfil.
+ * Individuais: só serve para calcular distâncias (nunca é mostrado).
+ */
+function MapLocationEditor({ profile }: { profile: MyProviderProfile }) {
+  const c = useColors();
+  const qc = useQueryClient();
+  const [point, setPoint] = useState<LatLng>(profile.location);
+  const [locating, setLocating] = useState(false);
+  const [locError, setLocError] = useState<unknown>(null);
+  const changed = point.lat !== profile.location.lat || point.lng !== profile.location.lng;
+  const isCompany = profile.kind === 'company';
+
+  const save = useMutation({
+    mutationFn: () => api<MyProviderProfile>('/providers/me/', { method: 'PATCH', body: { location: point } }),
+    onSuccess: (data) => {
+      qc.setQueryData(['my-provider'], data);
+      qc.invalidateQueries({ queryKey: ['provider'] });
+      qc.invalidateQueries({ queryKey: ['providers'] });
+    },
+  });
+
+  async function useCurrent() {
+    setLocating(true);
+    setLocError(null);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') throw new ApiError(0, 'Sem acesso à localização. Autoriza nas Definições do telemóvel.');
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      setPoint({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+    } catch (e) {
+      setLocError(e);
+    } finally {
+      setLocating(false);
+    }
+  }
+
+  return (
+    <View style={{ gap: space[2] }}>
+      <T v="label">{isCompany ? 'Localização da empresa no mapa' : 'O teu ponto de partida'}</T>
+      <T v="caption" muted>
+        {isCompany
+          ? 'Os clientes vêem este ponto no teu perfil. Toca no mapa ou arrasta o marcador até à porta da empresa.'
+          : 'Serve só para calcular distâncias e não é mostrado aos clientes, que vêem apenas a tua zona.'}
+      </T>
+      <LocationMap value={point} label={profile.display_name} height={220} editable onChange={setPoint} />
+      <Row>
+        <Button title="Usar a minha localização" variant="secondary" icon={Crosshair} style={{ flex: 1 }}
+          onPress={useCurrent} loading={locating} />
+        {changed ? (
+          <Button title="Guardar ponto" style={{ flex: 1 }} onPress={() => save.mutate()} loading={save.isPending} />
+        ) : null}
+      </Row>
+      {save.isSuccess && !changed ? <T v="caption" color={c.success}>Localização guardada.</T> : null}
+      <ErrorText error={save.error ?? locError} />
+    </View>
   );
 }

@@ -1,13 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MapPin } from 'lucide-react-native';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { AreaPhoto } from '@/components/area';
+import { LocationMap } from '@/components/map/LocationMap';
 import { Avatar, Badge, Button, Card, ErrorText, Loading, Rating, Row, Screen, T, VerifiedBadge } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useAreaStyle } from '@/lib/categoryStyle';
+import { openInMaps } from '@/lib/maps';
 import { kz, timeAgo } from '@/lib/format';
 import { space, useColors } from '@/lib/theme';
 import type { Paginated, ProviderDetail, Review } from '@/lib/types';
@@ -56,6 +58,19 @@ export default function ProviderScreen() {
       </Row>
 
       {p.bio ? <T>{p.bio}</T> : null}
+
+      {p.map_location ? (
+        <View style={{ gap: space[2] }}>
+          <T v="h2">Onde estamos</T>
+          <LocationMap value={p.map_location} label={p.display_name} height={170} />
+          <Row style={{ justifyContent: 'space-between' }}>
+            <T v="caption" muted style={{ flex: 1 }}>{p.address_text || 'Luanda'}</T>
+            <Pressable onPress={() => openInMaps(p.map_location!.lat, p.map_location!.lng, p.display_name)} hitSlop={8}>
+              <T v="label" color={c.blue}>Abrir no mapa</T>
+            </Pressable>
+          </Row>
+        </View>
+      ) : null}
 
       <T v="h2">Serviços</T>
       {p.offers.length === 0 ? <T muted>{p.categories.map((x) => x.name).join(', ')}</T> : null}

@@ -135,3 +135,10 @@ O CI (GitHub Actions) corre ruff, migrações pendentes, pytest e `tsc` em cada 
 - [ ] Rever os requisitos da Lei n.º 22/11 de Protecção de Dados Pessoais e da APD para os documentos de identificação.
 - [ ] Pagamentos na app via Multicaixa Express (fase 2 do roadmap).
 - [ ] Termos de utilização e política de privacidade.
+
+## Mapas
+
+A app usa `react-native-maps` (incluído no Expo Go): Apple Maps no iOS, Google Maps no Android.
+Só as **empresas** mostram o ponto exacto no perfil público (`map_location`); prestadores
+individuais mostram apenas a zona e a distância. Para um build Android próprio (EAS), é
+preciso uma chave da Google Maps SDK em `app.json` (`android.config.googleMaps.apiKey`).

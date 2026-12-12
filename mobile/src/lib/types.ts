@@ -43,6 +43,8 @@ export type ProviderCard = {
 
 export type ProviderDetail = ProviderCard & {
   user_id: number;
+  /** Só empresas: ponto exacto no mapa. */
+  map_location: LatLng | null;
   bio: string;
   radius_km: number;
   is_available: boolean;

@@ -13,6 +13,7 @@ from django.contrib.gis.measure import D
 from django.db.models import F, Q, QuerySet
 
 from apps.catalog.models import Category
+from apps.core.search import search_terms
 
 from .models import ProviderProfile
 
@@ -47,11 +48,13 @@ def search_providers(
     qs = visible_providers().filter(location__dwithin=(point, D(km=radius_km)))
     if category is not None:
         qs = qs.filter(category_filter(category))
-    if text:
+    for term in search_terms(text):
         qs = qs.filter(
-            Q(display_name__icontains=text)
-            | Q(bio__icontains=text)
-            | Q(offers__title__icontains=text)
+            Q(display_name__unaccent__icontains=term)
+            | Q(bio__unaccent__icontains=term)
+            | Q(offers__title__unaccent__icontains=term)
+            | Q(categories__name__unaccent__icontains=term)
+            | Q(categories__parent__name__unaccent__icontains=term)
         )
     qs = (
         qs.annotate(distance=Distance("location", point))
