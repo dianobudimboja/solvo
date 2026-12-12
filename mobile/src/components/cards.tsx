@@ -14,7 +14,7 @@ export function ProviderCard({ p }: { p: Provider }) {
   return (
     <Card onPress={() => router.push(`/provider/${p.id}`)}>
       <Row gap={space[3]} style={{ alignItems: 'flex-start' }}>
-        <Avatar name={p.display_name} />
+        <Avatar name={p.display_name} uri={p.avatar} rounded={p.kind === 'company' ? 12 : undefined} />
         <View style={{ flex: 1, gap: 4 }}>
           <Row style={{ justifyContent: 'space-between' }}>
             <T v="h3" numberOfLines={1} style={{ flex: 1 }}>{p.display_name}</T>

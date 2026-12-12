@@ -7,9 +7,13 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.views import APIView
 
+from apps.accounts.views import ImageUploadSerializer
 from apps.catalog.models import Category
 from apps.core.geo import make_point, validate_angola
+from apps.core.images import process_profile_image, replace_image
 
 from .models import Offer, PortfolioPhoto, ProviderProfile
 from .selectors import search_providers, visible_providers
@@ -163,10 +167,47 @@ class ProviderReviewsMixin:
         from apps.marketplace.serializers import ReviewSerializer
 
         provider = get_object_or_404(ProviderProfile, pk=pk)
-        qs = Review.objects.filter(target=provider.user).select_related("author")
+        qs = Review.objects.filter(target=provider.user).select_related("author__provider_profile")
         page = self.paginate_queryset(qs)
         return self.get_paginated_response(ReviewSerializer(page, many=True).data)
 
 
 class PublicProviderViewSet(ProviderReviewsMixin, ProviderViewSet):
     lookup_value_regex = r"\d+"
+
+
+class MyLogoView(APIView):
+    """Logótipo da empresa. PUT (multipart, campo `image`) ou DELETE."""
+
+    permission_classes = [IsProvider]
+    parser_classes = [MultiPartParser, FormParser]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "image_upload"
+
+    def _respond(self, profile):
+        return Response(
+            MyProviderProfileSerializer(profile, context={"request": self.request}).data
+        )
+
+    @extend_schema(
+        request={"multipart/form-data": ImageUploadSerializer},
+        responses=MyProviderProfileSerializer,
+    )
+    def put(self, request):
+        profile = request.user.provider_profile
+        if profile.kind != ProviderProfile.Kind.COMPANY:
+            raise ValidationError(
+                {"image": "O logótipo é para empresas. Usa a tua foto de perfil."}
+            )
+        replace_image(
+            profile, "logo", process_profile_image(request.FILES.get("image"), mode="logo")
+        )
+        return self._respond(profile)
+
+    post = put
+
+    @extend_schema(request=None, responses=MyProviderProfileSerializer)
+    def delete(self, request):
+        profile = request.user.provider_profile
+        replace_image(profile, "logo", None)
+        return self._respond(profile)

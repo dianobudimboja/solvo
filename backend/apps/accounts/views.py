@@ -1,12 +1,15 @@
 from django.conf import settings
 from django.db import transaction
 from drf_spectacular.utils import extend_schema
-from rest_framework import generics, status
+from rest_framework import generics, serializers, status
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
+
+from apps.core.images import process_profile_image, replace_image
 
 from .models import OTPCode, User
 from .serializers import OTPRequestSerializer, OTPVerifySerializer, UserSerializer
@@ -82,3 +85,28 @@ class MeView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+class ImageUploadSerializer(serializers.Serializer):
+    image = serializers.FileField()
+
+
+class MyAvatarView(APIView):
+    """PUT: nova foto de perfil (multipart, campo `image`). DELETE: remove."""
+
+    parser_classes = [MultiPartParser, FormParser]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "image_upload"
+
+    @extend_schema(request={"multipart/form-data": ImageUploadSerializer}, responses=UserSerializer)
+    def put(self, request):
+        clean = process_profile_image(request.FILES.get("image"), mode="avatar")
+        replace_image(request.user, "avatar", clean)
+        return Response(UserSerializer(request.user, context={"request": request}).data)
+
+    post = put  # alguns clientes móveis só enviam multipart por POST
+
+    @extend_schema(request=None, responses=UserSerializer)
+    def delete(self, request):
+        replace_image(request.user, "avatar", None)
+        return Response(UserSerializer(request.user, context={"request": request}).data)

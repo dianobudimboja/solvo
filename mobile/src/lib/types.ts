@@ -53,6 +53,8 @@ export type ProviderDetail = ProviderCard & {
 export type MyProviderProfile = {
   id: number;
   kind: 'individual' | 'company';
+  /** Logótipo da empresa (URL absoluto) ou null. */
+  logo: string | null;
   display_name: string;
   bio: string;
   categories: string[];

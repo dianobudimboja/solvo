@@ -17,10 +17,11 @@ CACUACO = (-8.7769, 13.3700)  # ~26 km de Talatona
 
 
 @pytest.fixture(autouse=True)
-def _settings(settings):
+def _settings(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path / "media"
     settings.SMS_BACKEND = "apps.accounts.sms.LocMemSMSBackend"
     settings.PROVIDER_REQUIRE_VERIFICATION = True
-    no_throttle = {"otp_request": None, "otp_verify": None}
+    no_throttle = {"otp_request": None, "otp_verify": None, "image_upload": None}
     settings.REST_FRAMEWORK = {**settings.REST_FRAMEWORK, "DEFAULT_THROTTLE_RATES": no_throttle}
     settings.CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
     LocMemSMSBackend.outbox.clear()

@@ -41,7 +41,7 @@ class ConversationSerializer(serializers.ModelSerializer):
     @extend_schema_field(PublicUserSerializer)
     def get_other(self, obj):
         user = self.context["request"].user
-        return PublicUserSerializer(obj.other(user)).data
+        return PublicUserSerializer(obj.other(user), context=self.context).data
 
     def get_role(self, obj) -> str:
         """O meu papel nesta conversa."""

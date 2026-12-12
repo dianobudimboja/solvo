@@ -23,7 +23,9 @@ class ConversationViewSet(
         user = self.request.user
         return (
             Conversation.objects.filter(Q(client=user) | Q(provider_user=user))
-            .select_related("client", "provider_user", "request")
+            .select_related(
+                "client__provider_profile", "provider_user__provider_profile", "request"
+            )
             .annotate(
                 unread=Count(
                     "messages",

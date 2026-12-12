@@ -4,12 +4,14 @@ import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { PhotoEditor } from '@/components/PhotoEditor';
 import { Button, Chip, ErrorText, Field, Loading, Row, Screen, Segmented, T, VerifiedBadge } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useCurrentLocation } from '@/lib/location';
 import { space } from '@/lib/theme';
-import type { Category, MyProviderProfile } from '@/lib/types';
+import { uploadImage } from '@/lib/media';
+import type { Category, MyProviderProfile, User } from '@/lib/types';
 
 const RADII = [5, 10, 15, 25];
 
@@ -68,14 +70,24 @@ export default function ProviderSetup() {
 
   return (
     <Screen edges={['bottom']}>
+      {existing.data ? <ProfilePhoto profile={existing.data} /> : null}
       {existing.data?.is_verified ? <VerifiedBadge /> : null}
       {!existing.data ? (
         <T muted>Cria o teu perfil em 1 minuto. Depois, a equipa Solvo verifica a tua identidade (BI e selfie) antes de começares a responder a pedidos.</T>
       ) : null}
       <Segmented value={kind} onChange={setKind}
         options={[{ key: 'individual', label: 'Trabalho por conta própria' }, { key: 'company', label: 'Empresa' }]} />
+      {!existing.data ? (
+        <T v="caption" muted>
+          {kind === 'company'
+            ? 'Depois de criares o perfil, podes adicionar o logótipo da empresa.'
+            : 'O teu cartão usa a tua foto de perfil. Podes mudá-la a qualquer momento.'}
+        </T>
+      ) : existing.data.kind !== kind ? (
+        <T v="caption" muted>Guarda as alterações para mudar entre foto de perfil e logótipo.</T>
+      ) : null}
       <Field label={kind === 'company' ? 'Nome da empresa' : 'Nome público'} value={name} onChangeText={setName} />
-      <Field label="Sobre ti" multiline value={bio} onChangeText={setBio}
+      <Field label={kind === 'company' ? 'Sobre a empresa' : 'Sobre ti'} multiline value={bio} onChangeText={setBio}
         placeholder="Ex.: 8 anos de experiência em unhas de gel. Levo todo o material." />
 
       <View style={{ gap: space[2] }}>
@@ -152,5 +164,54 @@ function VerificationUpload({ onDone }: { onDone: () => void }) {
         <Button title="Enviar para verificação" disabled={!bi || !selfie} loading={upload.isPending} onPress={() => upload.mutate()} />
       )}
     </View>
+  );
+}
+
+/** O que os clientes vêem no cartão: logótipo (empresa) ou foto da pessoa. */
+function ProfilePhoto({ profile }: { profile: MyProviderProfile }) {
+  const { user, setUser } = useAuth();
+  const qc = useQueryClient();
+  const refreshPublic = () => {
+    qc.invalidateQueries({ queryKey: ['providers'] });
+    qc.invalidateQueries({ queryKey: ['provider'] });
+  };
+  const isCompany = profile.kind === 'company';
+
+  return (
+    <Row gap={space[4]} style={{ alignItems: 'flex-start' }}>
+      {isCompany ? (
+        <PhotoEditor
+          name={profile.display_name}
+          uri={profile.logo}
+          shape="logo"
+          title="Logótipo da empresa"
+          onUpload={async (asset) => {
+            qc.setQueryData(['my-provider'], await uploadImage<MyProviderProfile>('/providers/me/logo/', asset));
+            refreshPublic();
+          }}
+          onRemove={async () => {
+            qc.setQueryData(['my-provider'], await api<MyProviderProfile>('/providers/me/logo/', { method: 'DELETE' }));
+            refreshPublic();
+          }}
+        />
+      ) : (
+        <PhotoEditor
+          name={user?.name ?? profile.display_name}
+          uri={user?.avatar}
+          title="Foto de perfil"
+          frontCamera
+          onUpload={async (asset) => { setUser(await uploadImage<User>('/me/avatar/', asset)); refreshPublic(); }}
+          onRemove={async () => { setUser(await api<User>('/me/avatar/', { method: 'DELETE' })); refreshPublic(); }}
+        />
+      )}
+      <View style={{ flex: 1, gap: space[1] }}>
+        <T v="h3">{isCompany ? 'Logótipo da empresa' : 'A tua foto'}</T>
+        <T v="caption" muted>
+          {isCompany
+            ? 'Aparece no teu cartão, no perfil e nas conversas. Usa o logótipo oficial, de preferência quadrado.'
+            : 'Aparece no teu cartão e nas conversas. Uma foto nítida do rosto, com boa luz, inspira confiança.'}
+        </T>
+      </View>
+    </Row>
   );
 }

@@ -110,10 +110,12 @@ O CI (GitHub Actions) corre ruff, migrações pendentes, pytest e `tsc` em cada 
 | POST | `/api/v1/auth/otp/request/` | Envia o código por SMS |
 | POST | `/api/v1/auth/otp/verify/` | Confirma o código; devolve JWT (cria a conta se não existir) |
 | GET/PATCH | `/api/v1/me/` | A minha conta |
+| PUT/DELETE | `/api/v1/me/avatar/` | Foto de perfil (multipart `image`; recortada 512×512, sem EXIF) |
 | GET | `/api/v1/categories/` | Verticais e serviços |
 | GET | `/api/v1/providers/?lat=&lng=&category=&q=&order=` | Pesquisa geográfica |
 | GET | `/api/v1/providers/{id}/` · `/reviews/` | Perfil público e avaliações |
 | GET/POST/PATCH | `/api/v1/providers/me/` | Tornar-me prestador / gerir o perfil (inclui BI e selfie) |
+| PUT/DELETE | `/api/v1/providers/me/logo/` | Logótipo da empresa (só `kind=company`; encaixado sem cortar) |
 | CRUD | `/api/v1/providers/me/offers/` · `/photos/` | Serviços oferecidos e portefólio |
 | GET/POST | `/api/v1/requests/` · `/{id}/cancel/` · `/{id}/proposals/` | Pedidos do cliente |
 | GET | `/api/v1/requests/nearby/` · POST `/{id}/propose/` | Feed do prestador e envio de proposta |

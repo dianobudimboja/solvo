@@ -36,7 +36,7 @@ export default function ProviderScreen() {
         return <AreaPhoto area={cover ? { ...area, photo: cover } : area} icon={area.icon} height={160} />;
       })()}
       <Row gap={space[4]}>
-        <Avatar name={p.display_name} size={64} />
+        <Avatar name={p.display_name} uri={p.avatar} size={64} rounded={p.kind === 'company' ? 16 : undefined} />
         <View style={{ flex: 1, gap: 4 }}>
           <T v="h1">{p.display_name}</T>
           <Row style={{ flexWrap: 'wrap' }}>

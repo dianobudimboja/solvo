@@ -110,7 +110,11 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     # Limites por IP generosos: em Angola muitos clientes partilham o IP da
     # operadora (CGNAT). O limite apertado é por número (ver OTP_MAX_*).
-    "DEFAULT_THROTTLE_RATES": {"otp_request": "20/min", "otp_verify": "30/min"},
+    "DEFAULT_THROTTLE_RATES": {
+        "otp_request": "20/min",
+        "otp_verify": "30/min",
+        "image_upload": "30/hour",
+    },
 }
 
 SIMPLE_JWT = {

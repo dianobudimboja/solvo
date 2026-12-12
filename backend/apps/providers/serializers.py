@@ -4,6 +4,7 @@ from rest_framework import serializers
 from apps.catalog.models import Category
 from apps.catalog.serializers import CategoryChildSerializer
 from apps.core.geo import LocationField
+from apps.core.images import absolute_url
 
 from .models import Offer, PortfolioPhoto, ProviderProfile
 
@@ -29,7 +30,8 @@ class PortfolioPhotoSerializer(serializers.ModelSerializer):
 class ProviderCardSerializer(serializers.ModelSerializer):
     """Cartão nos resultados de pesquisa: tudo o que é preciso para confiar."""
 
-    avatar = serializers.ImageField(source="user.avatar", read_only=True)
+    # Logótipo (empresa) ou foto de perfil (pessoa); null se não houver.
+    avatar = serializers.SerializerMethodField()
     categories = CategoryChildSerializer(many=True, read_only=True)
     is_verified = serializers.BooleanField(read_only=True)
     distance_km = serializers.SerializerMethodField()
@@ -51,6 +53,9 @@ class ProviderCardSerializer(serializers.ModelSerializer):
             "distance_km",
             "price_from",
         ]
+
+    def get_avatar(self, obj) -> str | None:
+        return absolute_url(self.context.get("request"), obj.photo)
 
     def get_distance_km(self, obj) -> float | None:
         distance = getattr(obj, "distance", None)
@@ -90,12 +95,14 @@ class MyProviderProfileSerializer(serializers.ModelSerializer):
         slug_field="slug", many=True, queryset=Category.objects.filter(is_active=True)
     )
     is_verified = serializers.BooleanField(read_only=True)
+    logo = serializers.ImageField(read_only=True)
 
     class Meta:
         model = ProviderProfile
         fields = [
             "id",
             "kind",
+            "logo",
             "display_name",
             "bio",
             "categories",

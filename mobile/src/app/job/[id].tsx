@@ -4,7 +4,7 @@ import { MessageCircle, Phone } from 'lucide-react-native';
 import { useState } from 'react';
 import { Alert, Linking, View } from 'react-native';
 
-import { Badge, Button, Card, ErrorText, Field, Loading, Row, Screen, StarInput, T } from '@/components/ui';
+import { Avatar, Badge, Button, Card, ErrorText, Field, Loading, Row, Screen, StarInput, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { jobStatusLabel, jobStatusTone, kz, phone, shortDate } from '@/lib/format';
 import { space, useColors } from '@/lib/theme';
@@ -55,7 +55,18 @@ export default function JobDetail() {
         {j.price ? <T v="h3">{kz(j.price)}</T> : null}
       </Row>
       <T v="h1">{j.category.name}</T>
-      <T muted>{isClient ? 'Prestador' : 'Cliente'}: {otherName}</T>
+      <Row gap={space[3]}>
+        <Avatar
+          name={otherName}
+          uri={isClient ? j.provider.avatar : j.client.avatar}
+          size={44}
+          rounded={isClient && j.provider.kind === 'company' ? 12 : undefined}
+        />
+        <View style={{ flex: 1 }}>
+          <T v="caption" muted>{isClient ? 'Prestador' : 'Cliente'}</T>
+          <T v="h3" numberOfLines={1}>{otherName}</T>
+        </View>
+      </Row>
 
       {stepIndex >= 0 ? (
         <Row gap={space[1]}>

@@ -1,18 +1,27 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Briefcase, ChevronRight, LogOut } from 'lucide-react-native';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
-import { Avatar, Badge, Button, Card, Field, Row, Screen, T, VerifiedBadge } from '@/components/ui';
+import { PhotoEditor } from '@/components/PhotoEditor';
+import { Badge, Button, Card, Field, Row, Screen, T, VerifiedBadge } from '@/components/ui';
 import { api } from '@/lib/api';
 import { phone } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
 import { space, useColors } from '@/lib/theme';
-import type { MyProviderProfile } from '@/lib/types';
+import { uploadImage } from '@/lib/media';
+import type { MyProviderProfile, User } from '@/lib/types';
 
 export default function Profile() {
-  const { user, updateUser, signOut } = useAuth();
+  const { user, setUser, updateUser, signOut } = useAuth();
+  const queryClient = useQueryClient();
+  // A foto aparece noutros ecrãs (cartões, conversas): pede-os de novo.
+  const invalidatePhotos = () => {
+    queryClient.invalidateQueries({ queryKey: ['providers'] });
+    queryClient.invalidateQueries({ queryKey: ['provider'] });
+    queryClient.invalidateQueries({ queryKey: ['conversations'] });
+  };
   const c = useColors();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(user?.name ?? '');
@@ -27,12 +36,24 @@ export default function Profile() {
   return (
     <Screen>
       <Row gap={space[4]}>
-        <Avatar name={user.name} size={64} />
+        <PhotoEditor
+          name={user.name}
+          uri={user.avatar}
+          size={72}
+          title="Foto de perfil"
+          frontCamera
+          onUpload={async (asset) => { setUser(await uploadImage<User>('/me/avatar/', asset)); invalidatePhotos(); }}
+          onRemove={async () => { setUser(await api<User>('/me/avatar/', { method: 'DELETE' })); invalidatePhotos(); }}
+        />
         <Row style={{ flex: 1, flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
           <T v="h1">{user.name}</T>
           <T muted>{phone(user.phone)}</T>
         </Row>
       </Row>
+
+      {!user.avatar ? (
+        <T v="caption" muted>Perfis com foto inspiram mais confiança. Toca na imagem para adicionar a tua.</T>
+      ) : null}
 
       {editing ? (
         <Card>
@@ -75,7 +96,7 @@ export default function Profile() {
           { text: 'Voltar', style: 'cancel' },
           { text: 'Terminar sessão', style: 'destructive', onPress: signOut },
         ])} />
-      <T v="caption" muted style={{ textAlign: 'center' }}>Solvo 0.1 · Cientificando</T>
+      <T v="caption" muted style={{ textAlign: 'center' }}>Solvo 0.1</T>
     </Screen>
   );
 }

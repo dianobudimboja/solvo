@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { Badge, Button, Card, ErrorText, Field, Loading, Row, Screen, T } from '@/components/ui';
+import { Avatar, Badge, Button, Card, ErrorText, Field, Loading, Row, Screen, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { kz, shortDate } from '@/lib/format';
 import { space, useColors } from '@/lib/theme';
@@ -39,7 +39,10 @@ export default function NearbyRequest() {
       <T v="h1">{r.title}</T>
       <T>{r.description}</T>
       <Card>
-        <T v="label">Cliente: {r.client.name || 'Cliente'}</T>
+        <Row gap={space[2]}>
+          <Avatar name={r.client.name || 'Cliente'} uri={r.client.avatar} size={32} />
+          <T v="label">{r.client.name || 'Cliente'}</T>
+        </Row>
         {r.address_text ? <T muted>Zona: {r.address_text}</T> : null}
         {r.desired_date ? <T muted>Quando: {shortDate(r.desired_date)}</T> : null}
         {r.budget ? <T muted>Orçamento: {kz(r.budget)}</T> : null}

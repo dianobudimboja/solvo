@@ -11,6 +11,8 @@ type AuthState = {
   requestCode: (phone: string) => Promise<void>;
   verifyCode: (phone: string, code: string) => Promise<VerifyResult>;
   refreshUser: () => Promise<void>;
+  /** Substitui o utilizador em memória (ex.: depois de mudar a foto). */
+  setUser: (user: User) => void;
   updateUser: (patch: Partial<Pick<User, 'name'>>) => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -52,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return res;
       },
       refreshUser,
+      setUser,
       updateUser: async (patch) => {
         setUser(await api<User>('/me/', { method: 'PATCH', body: patch }));
       },

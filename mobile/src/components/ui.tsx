@@ -5,9 +5,9 @@
 import {
   AirVent, BadgeCheck, Briefcase, Car, ChefHat, CircleHelp, Code, GraduationCap, HandHeart, HeartPulse, LucideIcon, PaintRoller, PawPrint, Refrigerator, ShieldCheck, Shirt, Smartphone, Sparkles, SprayCan, Star, Trees, Truck, Wrench, Zap,
 } from 'lucide-react-native';
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import {
-  ActivityIndicator, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, TextInputProps,
+  ActivityIndicator, Image, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, TextInputProps,
   TextStyle, View, ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -184,12 +184,31 @@ export function StarInput({ value, onChange }: { value: number; onChange: (n: nu
   );
 }
 
-export function Avatar({ name, size = 48 }: { name: string; size?: number }) {
+/** Foto (ou logótipo) com as iniciais como alternativa se não houver ou falhar. */
+export function Avatar({ name, uri, size = 48, rounded }: {
+  name: string; uri?: string | null; size?: number; rounded?: number;
+}) {
   const c = useColors();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [uri]);
   const initials = name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('');
+  const borderRadius = rounded ?? size / 2;
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontFamily: font.heading, color: c.blue, fontSize: size * 0.36 }}>{initials || '?'}</Text>
+    <View style={{
+      width: size, height: size, borderRadius, overflow: 'hidden', backgroundColor: c.blueSoft,
+      alignItems: 'center', justifyContent: 'center', borderWidth: uri && !failed ? StyleSheet.hairlineWidth : 0, borderColor: c.line,
+    }}>
+      {uri && !failed ? (
+        <Image
+          source={{ uri }}
+          style={{ width: size, height: size }}
+          resizeMode="cover"
+          onError={() => setFailed(true)}
+          accessibilityLabel={`Foto de ${name}`}
+        />
+      ) : (
+        <Text style={{ fontFamily: font.heading, color: c.blue, fontSize: size * 0.36 }}>{initials || '?'}</Text>
+      )}
     </View>
   );
 }

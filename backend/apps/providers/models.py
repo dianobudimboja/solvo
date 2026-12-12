@@ -35,6 +35,9 @@ class ProviderProfile(TimeStampedModel):
         default=10, validators=[MinValueValidator(1), MaxValueValidator(50)]
     )
     is_available = models.BooleanField("disponível", default=True)
+    # Logótipo da empresa (só faz sentido para kind=company). Processado em
+    # apps.core.images: JPEG 512×512, sem metadados.
+    logo = models.ImageField("logótipo", upload_to="logos/", blank=True)
 
     # Verificação manual pela equipa (BI + selfie).
     verification_status = models.CharField(
@@ -60,6 +63,13 @@ class ProviderProfile(TimeStampedModel):
     @property
     def is_verified(self) -> bool:
         return self.verification_status == self.Verification.VERIFIED
+
+    @property
+    def photo(self):
+        """Imagem pública do prestador: logótipo da empresa ou foto da pessoa."""
+        if self.kind == self.Kind.COMPANY and self.logo:
+            return self.logo
+        return self.user.avatar or None
 
     @property
     def can_work(self) -> bool:

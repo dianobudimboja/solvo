@@ -31,7 +31,7 @@ export default function Messages() {
         {q.data?.results.map((conv) => (
           <Card key={conv.id} onPress={() => router.push(`/chat/${conv.id}`)}>
             <Row gap={space[3]}>
-              <Avatar name={conv.other.name || '?'} size={44} />
+              <Avatar name={conv.other.name || '?'} uri={conv.other.avatar} size={44} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Row style={{ justifyContent: 'space-between' }}>
                   <T v="h3" numberOfLines={1} style={{ flex: 1 }}>{conv.other.name || 'Utilizador'}</T>
