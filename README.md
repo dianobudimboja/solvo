@@ -142,3 +142,17 @@ A app usa `react-native-maps` (incluído no Expo Go): Apple Maps no iOS, Google 
 Só as **empresas** mostram o ponto exacto no perfil público (`map_location`); prestadores
 individuais mostram apenas a zona e a distância. Para um build Android próprio (EAS), é
 preciso uma chave da Google Maps SDK em `app.json` (`android.config.googleMaps.apiKey`).
+
+## Verificar prestadores
+
+Um prestador só aparece nas pesquisas depois de verificado (`PROVIDER_REQUIRE_VERIFICATION=True`).
+Em desenvolvimento:
+
+```bash
+docker compose exec backend python manage.py verify_provider --list        # pendentes
+docker compose exec backend python manage.py verify_provider 923456789     # aprovar
+docker compose exec backend python manage.py verify_provider 923456789 --reject
+```
+
+Em produção, a equipa aprova no admin (`/admin/` → Prestadores → acção "Aprovar verificação"),
+depois de ver o BI e a selfie.

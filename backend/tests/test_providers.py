@@ -183,3 +183,14 @@ def test_mapa_so_mostra_o_ponto_exacto_das_empresas(anon, as_user, make_provider
     assert r.status_code == 200, r.data
     loc = anon.get(f"/api/v1/providers/{empresa.pk}/").data["map_location"]
     assert loc == {"lat": pytest.approx(-8.8383), "lng": pytest.approx(13.2344)}
+
+
+def test_comando_verify_provider(anon, make_provider):
+    from django.core.management import call_command
+
+    empresa = make_provider("Ngola Digital", kind="company", verified=False)
+    assert "Ngola Digital" not in search(anon)[0]  # pendente: invisível
+
+    call_command("verify_provider", empresa.user.phone)
+
+    assert "Ngola Digital" in search(anon)[0]
