@@ -190,8 +190,12 @@ depois de ver o BI e a selfie.
 ### 2. Render
 New → Blueprint → este repositório. Preencher os segredos pedidos (`DATABASE_URL`,
 `KAMBASMS_*`, `OTP_FIXED_CODES`, `AWS_*`). No arranque, `start.sh` aplica as migrações e
-cria o catálogo. Criar o primeiro administrador: Shell do serviço →
-`python manage.py createsuperuser`.
+cria o catálogo. O plano gratuito do Render não tem Shell, por isso o
+primeiro administrador cria-se no arranque: em Environment, definir
+`DJANGO_SUPERUSER_PHONE` (o teu número) e `DJANGO_SUPERUSER_PASSWORD`
+(12+ caracteres) e guardar. O `ensure_admin` é idempotente e nunca muda a
+senha de um admin existente; depois do primeiro arranque podes apagar a
+variável da senha.
 
 ### 3. Keep-alive
 Já activo: `.github/workflows/keep-alive.yml` faz ping a
