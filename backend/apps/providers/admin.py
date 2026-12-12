@@ -1,9 +1,9 @@
 from django.contrib import admin, messages
 from django.contrib.gis.admin import GISModelAdmin
-from django.utils import timezone
 from django.utils.html import format_html
 
 from .models import Offer, PortfolioPhoto, ProviderProfile
+from .services import set_verification
 
 
 class OfferInline(admin.TabularInline):
@@ -55,12 +55,16 @@ class ProviderProfileAdmin(GISModelAdmin):
 
     @admin.action(description="Aprovar verificação")
     def approve(self, request, queryset):
-        n = queryset.update(
-            verification_status=ProviderProfile.Verification.VERIFIED, verified_at=timezone.now()
-        )
+        n = 0
+        for profile in queryset.select_related("user"):
+            set_verification(profile, ProviderProfile.Verification.VERIFIED)
+            n += 1
         self.message_user(request, f"{n} prestador(es) verificado(s).", messages.SUCCESS)
 
     @admin.action(description="Rejeitar verificação")
     def reject(self, request, queryset):
-        n = queryset.update(verification_status=ProviderProfile.Verification.REJECTED)
+        n = 0
+        for profile in queryset.select_related("user"):
+            set_verification(profile, ProviderProfile.Verification.REJECTED)
+            n += 1
         self.message_user(request, f"{n} prestador(es) rejeitado(s).", messages.WARNING)

@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { ChevronRight, Plus, Search, X } from 'lucide-react-native';
+import { Bell, ChevronRight, Plus, Search, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, TextInput, View } from 'react-native';
 
@@ -9,6 +9,7 @@ import { ProviderCard } from '@/components/cards';
 import { Button, Card, CategoryIcon, Empty, ErrorText, Loading, Row, Screen, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useBadges } from '@/lib/badges';
 import { useAreaStyle } from '@/lib/categoryStyle';
 import { useCurrentLocation } from '@/lib/location';
 import { matches, searchTerms, useDebounced } from '@/lib/search';
@@ -52,6 +53,7 @@ export default function Home() {
     : [];
 
   const areaStyle = useAreaStyle();
+  const unreadNotifications = useBadges().data?.notifications ?? 0;
   // Serviços concretos mais pedidos (atalho directo para a lista filtrada).
   const popular = POPULAR.flatMap((slug) => {
     const parent = categories.data?.find((v) => v.children.some((s) => s.slug === slug));
@@ -63,10 +65,34 @@ export default function Home() {
 
   return (
     <Screen>
-      <View style={{ gap: space[1] }}>
-        <T v="h1">Olá, {firstName}.</T>
-        <T muted>Do que precisas hoje?</T>
-      </View>
+      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <View style={{ gap: space[1], flex: 1 }}>
+          <T v="h1">Olá, {firstName}.</T>
+          <T muted>Do que precisas hoje?</T>
+        </View>
+        <Pressable
+          onPress={() => router.push('/notifications')}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={unreadNotifications ? `Notificações, ${unreadNotifications} por ler` : 'Notificações'}
+          style={({ pressed }) => [{
+            width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
+            backgroundColor: pressed ? c.surfaceAlt : c.surface, borderWidth: 1, borderColor: c.line,
+          }]}
+        >
+          <Bell size={20} color={c.ink} />
+          {unreadNotifications ? (
+            <View style={{
+              position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10,
+              backgroundColor: c.danger, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: c.surface,
+            }}>
+              <T style={{ color: '#FFFFFF', fontSize: 11, lineHeight: 14, fontFamily: font.semibold }}>
+                {unreadNotifications > 99 ? '99+' : unreadNotifications}
+              </T>
+            </View>
+          ) : null}
+        </Pressable>
+      </Row>
 
       <Row style={[{ borderColor: c.lineStrong, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[3], minHeight: 48 }]}>
         <Search size={18} color={c.inkMuted} />

@@ -12,6 +12,7 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from apps.chat.services import get_or_create_conversation, post_system_message
+from apps.notifications import services as notifications
 from apps.providers.models import Offer, ProviderProfile
 
 from .models import Job, Proposal, Review, ServiceRequest
@@ -62,6 +63,7 @@ def submit_proposal(
             client=request.client, provider_user=provider.user, request=request
         )
         post_system_message(conversation, f"Nova proposta: {price} Kz.")
+        notifications.proposal_received(proposal)
     return proposal
 
 
@@ -106,6 +108,7 @@ def accept_proposal(*, client, proposal: Proposal) -> Job:
     conversation.job = job
     conversation.save(update_fields=["job"])
     post_system_message(conversation, "Proposta aceite. Os contactos estão agora visíveis.")
+    notifications.proposal_accepted(proposal, job)
     return job
 
 
@@ -116,6 +119,7 @@ def reject_proposal(*, client, proposal: Proposal) -> Proposal:
         raise ValidationError("Esta proposta já não está pendente.")
     proposal.status = Proposal.Status.REJECTED
     proposal.save(update_fields=["status", "updated_at"])
+    notifications.proposal_rejected(proposal)
     return proposal
 
 
@@ -181,6 +185,7 @@ def direct_hire(
         conversation.job = job
         conversation.save(update_fields=["job"])
         post_system_message(conversation, f"Novo pedido de serviço: {category.name}.")
+        notifications.job_requested(job)
     return job
 
 
@@ -201,6 +206,7 @@ def _transition(
         setattr(job, stamp, timezone.now())
         fields.append(stamp)
     job.save(update_fields=fields)
+    notifications.job_status_changed(job)
     return job
 
 
@@ -259,6 +265,7 @@ def cancel_job(*, user, job: Job, reason: str = "") -> Job:
     job.cancelled_by = user
     job.cancel_reason = reason[:200]
     job.save(update_fields=["cancelled_by", "cancel_reason"])
+    notifications.job_cancelled(job, by=user)
 
     if job.request_id:
         request = job.request
@@ -294,6 +301,7 @@ def leave_review(*, user, job: Job, rating: int, comment: str = "") -> Review:
     review = Review.objects.create(
         job=job, author=user, target=target, rating=rating, comment=comment
     )
+    notifications.review_received(review)
     if target.pk == provider_user.pk:
         stats = Review.objects.filter(target=provider_user).aggregate(
             avg=Avg("rating"), n=Count("id")

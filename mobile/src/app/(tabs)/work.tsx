@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { JobCard, RequestCard } from '@/components/cards';
 import { Button, Card, Empty, ErrorText, Loading, Segmented, T } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useMarkWorkSeen } from '@/lib/badges';
 import { space, useColors } from '@/lib/theme';
 import type { Job, MyProviderProfile, Paginated, ServiceRequest } from '@/lib/types';
 
@@ -22,6 +23,15 @@ export default function Work() {
   const jobs = useQuery({ queryKey: ['jobs', 'provider'], queryFn: () => api<Paginated<Job>>('/jobs/', { query: { role: 'provider' } }) });
   const active = tab === 'feed' ? feed : jobs;
   const pending = profile.data && !profile.data.is_verified;
+  const markSeen = useMarkWorkSeen();
+  // Ao abrir o separador, os pedidos novos passam a "vistos" e o feed actualiza.
+  useFocusEffect(
+    useCallback(() => {
+      feed.refetch();
+      markSeen();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []),
+  );
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.surface }}>

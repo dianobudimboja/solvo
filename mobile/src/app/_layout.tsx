@@ -1,6 +1,6 @@
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -9,16 +9,22 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { BrandIntro, introAlreadyPlayed } from '@/components/BrandIntro';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { useAppFocusRefetch } from '@/lib/badges';
 import { font, useColors } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
 
-const queryClient = new QueryClient({
+// Depois de qualquer acção (aceitar, propor, cancelar…), os contadores mudam.
+const queryClient: QueryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
+  mutationCache: new MutationCache({
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['badges'] }),
+  }),
 });
 
 function Navigator() {
   const { ready, user } = useAuth();
+  useAppFocusRefetch();
   // Com sessão: o logótipo aparece sobre navy e desvanece para a app.
   // Sem sessão, o ecrã de entrada faz a sua própria animação.
   const [veilDone, setVeilDone] = useState(false);
@@ -57,6 +63,7 @@ function Navigator() {
       <Stack.Screen name="job/[id]" options={{ title: 'Serviço' }} />
       <Stack.Screen name="chat/[id]" options={{ title: 'Conversa' }} />
       <Stack.Screen name="provider-setup" options={{ title: 'Oferecer serviços' }} />
+      <Stack.Screen name="notifications" options={{ title: 'Notificações' }} />
     </Stack>
     {!veilDone && user?.name && !introAlreadyPlayed() ? <BrandIntro onDone={() => setVeilDone(true)} /> : null}
     </>

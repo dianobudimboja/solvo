@@ -156,3 +156,15 @@ docker compose exec backend python manage.py verify_provider 923456789 --reject
 
 Em produção, a equipa aprova no admin (`/admin/` → Prestadores → acção "Aprovar verificação"),
 depois de ver o BI e a selfie.
+
+## Notificações
+
+- `GET /api/v1/me/badges/` → `{notifications, messages, requests, work}` (contadores dos
+  separadores e do sino); `POST` com `{"tab": "work"}` marca "Trabalho" como visto.
+- `GET /api/v1/notifications/`, `POST /notifications/{id}/read/`, `POST /notifications/read-all/`.
+- Criadas em `apps/notifications/services.py`, na mesma transacção do acontecimento
+  (proposta recebida/aceite/recusada, pedido directo, serviço aceite/iniciado/concluído/
+  cancelado, avaliação, verificação).
+- A app pergunta pelos contadores de 15 em 15 s e ao voltar ao primeiro plano.
+  **Avisos com a app fechada (push)** ficam para o build próprio: `expo-notifications` +
+  token Expo guardado no utilizador e enviado a partir destes mesmos serviços.

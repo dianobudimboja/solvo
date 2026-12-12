@@ -46,6 +46,9 @@ class ProviderProfile(TimeStampedModel):
     id_document = models.ImageField(upload_to="verification/", blank=True)
     selfie = models.ImageField(upload_to="verification/", blank=True)
     verified_at = models.DateTimeField(null=True, blank=True)
+    # Última vez que abriu o separador "Trabalho": pedidos mais novos contam
+    # como novos no contador.
+    work_seen_at = models.DateTimeField(null=True, blank=True)
 
     # Contadores desnormalizados, actualizados em apps.marketplace.services.
     rating_avg = models.DecimalField(max_digits=3, decimal_places=2, default=0)

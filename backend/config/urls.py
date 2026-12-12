@@ -14,6 +14,7 @@ api_v1 = [
     path("", include("apps.marketplace.urls")),
     path("", include("apps.chat.urls")),
     path("", include("apps.moderation.urls")),
+    path("", include("apps.notifications.urls")),
 ]
 
 urlpatterns = [

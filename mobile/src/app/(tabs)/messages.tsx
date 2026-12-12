@@ -1,5 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { router, useFocusEffect } from 'expo-router';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -16,6 +17,15 @@ export default function Messages() {
     queryFn: () => api<Paginated<Conversation>>('/conversations/'),
     refetchInterval: 20_000,
   });
+  const qc = useQueryClient();
+  // Ao voltar de uma conversa, as mensagens lidas deixam de contar.
+  useFocusEffect(
+    useCallback(() => {
+      q.refetch();
+      qc.invalidateQueries({ queryKey: ['badges'] });
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []),
+  );
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.surface }}>

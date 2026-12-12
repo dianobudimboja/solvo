@@ -1,6 +1,4 @@
-from django.contrib.gis.db.models.functions import Distance
-from django.contrib.gis.measure import D
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import Count, Q
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
@@ -11,6 +9,7 @@ from apps.providers.views import IsProvider
 
 from . import services
 from .models import Job, Proposal, ServiceRequest
+from .selectors import nearby_requests
 from .serializers import (
     CancelSerializer,
     DirectHireSerializer,
@@ -73,21 +72,7 @@ class NearbyRequestViewSet(
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return ServiceRequest.objects.none()
-        provider = self.request.user.provider_profile
-        my_categories = provider.categories.all()
-        mine = Proposal.objects.filter(request=OuterRef("pk"), provider=provider)
-        return (
-            ServiceRequest.objects.filter(status=ServiceRequest.Status.OPEN)
-            .exclude(client=self.request.user)
-            .filter(Q(category__in=my_categories) | Q(category__parent__in=my_categories))
-            .filter(location__dwithin=(provider.location, D(km=provider.radius_km)))
-            .annotate(distance=Distance("location", provider.location))
-            .annotate(already_proposed=Exists(mine))
-            .annotate(proposals_count=Count("proposals"))
-            .select_related("category", "client")
-            .distinct()
-            .order_by("distance", "-created_at")
-        )
+        return nearby_requests(self.request.user.provider_profile)
 
     @extend_schema(request=ProposalSerializer, responses=ProposalSerializer)
     @action(detail=True, methods=["post"])

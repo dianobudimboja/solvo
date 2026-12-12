@@ -9,10 +9,10 @@ interface à mão (testes no telemóvel, suporte):
 """
 
 from django.core.management.base import BaseCommand, CommandError
-from django.utils import timezone
 
 from apps.core.phone import InvalidPhone, normalize_phone
 from apps.providers.models import ProviderProfile
+from apps.providers.services import set_verification
 
 
 class Command(BaseCommand):
@@ -46,13 +46,10 @@ class Command(BaseCommand):
             raise CommandError(f"{number} não tem perfil de prestador.")
 
         if reject:
-            profile.verification_status = ProviderProfile.Verification.REJECTED
-            profile.save(update_fields=["verification_status"])
+            set_verification(profile, ProviderProfile.Verification.REJECTED)
             self.stdout.write(self.style.WARNING(f"{profile.display_name}: verificação rejeitada."))
         else:
-            profile.verification_status = ProviderProfile.Verification.VERIFIED
-            profile.verified_at = timezone.now()
-            profile.save(update_fields=["verification_status", "verified_at"])
+            set_verification(profile, ProviderProfile.Verification.VERIFIED)
             self.stdout.write(
                 self.style.SUCCESS(f"{profile.display_name}: verificado. Já aparece nas pesquisas.")
             )
