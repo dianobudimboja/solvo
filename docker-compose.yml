@@ -24,13 +24,10 @@ services:
 
   backend:
     build: ./backend
-    command: >
-      sh -c "python manage.py migrate &&
-             python manage.py seed_categories &&
-             python manage.py seed_demo &&
-             daphne -b 0.0.0.0 -p 8000 config.asgi:application"
+    command: sh ./start.sh
     environment:
       DEBUG: "True"
+      SEED_DEMO: "true"
       SECRET_KEY: dev-only-change-me-dev-only-change-me-dev-only
       ALLOWED_HOSTS: "*"
       DATABASE_URL: postgis://postgres:postgres@db:5432/solvo

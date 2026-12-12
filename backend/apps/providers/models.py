@@ -1,11 +1,17 @@
 from django.conf import settings
 from django.contrib.gis.db import models as gis
+from django.core.files.storage import storages
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
 from apps.catalog.models import Category
 from apps.core.models import TimeStampedModel
+
+
+def private_storage():
+    """BI e selfie nunca ficam num bucket público."""
+    return storages["private"]
 
 
 class ProviderProfile(TimeStampedModel):
@@ -43,8 +49,9 @@ class ProviderProfile(TimeStampedModel):
     verification_status = models.CharField(
         max_length=10, choices=Verification.choices, default=Verification.PENDING
     )
-    id_document = models.ImageField(upload_to="verification/", blank=True)
-    selfie = models.ImageField(upload_to="verification/", blank=True)
+    # Documentos de identidade: armazenamento PRIVADO (URLs assinados, 10 min).
+    id_document = models.ImageField(upload_to="verification/", blank=True, storage=private_storage)
+    selfie = models.ImageField(upload_to="verification/", blank=True, storage=private_storage)
     verified_at = models.DateTimeField(null=True, blank=True)
     # Última vez que abriu o separador "Trabalho": pedidos mais novos contam
     # como novos no contador.

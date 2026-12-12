@@ -13,7 +13,7 @@ from apps.core.images import process_profile_image, replace_image
 
 from .models import OTPCode, User
 from .serializers import OTPRequestSerializer, OTPVerifySerializer, UserSerializer
-from .sms import send_sms
+from .sms import SMSError, send_sms
 
 
 class OTPRequestView(APIView):
@@ -35,8 +35,17 @@ class OTPRequestView(APIView):
                 {"detail": "Pediste vários códigos seguidos. Espera alguns minutos."},
                 status=status.HTTP_429_TOO_MANY_REQUESTS,
             )
-        _, code = OTPCode.issue(phone)
-        send_sms(phone, f"Solvo: o teu código é {code}. Expira em 5 minutos.")
+        # Números de demonstração (revisão da Google Play / Apple, testes):
+        # código fixo, sem SMS. Só os números listados em OTP_FIXED_CODES.
+        fixed = settings.OTP_FIXED_CODES.get(phone)
+        otp, code = OTPCode.issue(phone, code=fixed)
+        if fixed:
+            return Response({"detail": "Código enviado."}, status=status.HTTP_202_ACCEPTED)
+        try:
+            send_sms(phone, f"Solvo: o teu código é {code}. Expira em 5 minutos.")
+        except SMSError as exc:
+            otp.delete()  # não conta para o limite um código que nunca chegou
+            return Response({"detail": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
         return Response({"detail": "Código enviado."}, status=status.HTTP_202_ACCEPTED)
 
 

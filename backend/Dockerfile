@@ -21,4 +21,6 @@ RUN SECRET_KEY=build python manage.py collectstatic --noinput
 
 EXPOSE 8000
 # Daphne serve HTTP e WebSocket (chat) no mesmo processo.
-CMD ["daphne", "-b", "0.0.0.0", "-p", "8000", "config.asgi:application"]
+# start.sh: migrações + catálogo + Daphne na porta $PORT (Render usa 10000).
+RUN chmod +x start.sh
+CMD ["sh", "./start.sh"]

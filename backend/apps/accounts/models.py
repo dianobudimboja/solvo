@@ -82,8 +82,8 @@ class OTPCode(models.Model):
         return f"OTP {self.phone}"
 
     @classmethod
-    def issue(cls, phone: str) -> tuple["OTPCode", str]:
-        code = "".join(secrets.choice("0123456789") for _ in range(settings.OTP_LENGTH))
+    def issue(cls, phone: str, code: str | None = None) -> tuple["OTPCode", str]:
+        code = code or "".join(secrets.choice("0123456789") for _ in range(settings.OTP_LENGTH))
         otp = cls.objects.create(
             phone=phone,
             code_hash=_hash_code(phone, code),

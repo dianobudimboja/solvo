@@ -17,13 +17,21 @@ env = environ.Env(
     REDIS_URL=(str, ""),
     SMS_BACKEND=(str, "apps.accounts.sms.ConsoleSMSBackend"),
     PROVIDER_REQUIRE_VERIFICATION=(bool, True),
+    CSRF_TRUSTED_ORIGINS=(list, []),
+    OTP_FIXED_CODES=(list, []),
+    KAMBASMS_API_KEY=(str, ""),
+    KAMBASMS_SENDER_ID=(str, ""),
+    KAMBASMS_BASE_URL=(str, "https://api.kambasms.ao"),
+    AWS_STORAGE_BUCKET_NAME=(str, ""),
+    AWS_PRIVATE_BUCKET_NAME=(str, ""),
 )
 # No Docker as variáveis vêm do compose; o .env é só para correr sem Docker.
 if (BASE_DIR / ".env").exists():
     environ.Env.read_env(BASE_DIR / ".env")
 
-SECRET_KEY = env("SECRET_KEY", default="dev-insecure-change-me")
 DEBUG = env("DEBUG")
+# Em produção a chave é obrigatória (sem valor por omissão inseguro).
+SECRET_KEY = env("SECRET_KEY", default="dev-insecure-change-me" if DEBUG else None)
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 
 INSTALLED_APPS = [
@@ -56,6 +64,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Serve /static/ (admin) em produção sem servidor à parte.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -100,6 +110,70 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# --- Ficheiros enviados (fotos, logótipos, portefólio, BI) -------------------
+# Desenvolvimento: disco local. Produção: armazenamento S3-compatível
+# (Supabase Storage, Cloudflare R2, AWS S3) — o disco do Render gratuito é
+# apagado a cada reinício.
+#   - "default": bucket PÚBLICO (fotos de perfil, logótipos, portefólio).
+#   - "private": bucket PRIVADO (BI e selfie); URLs assinados que expiram.
+if env("AWS_STORAGE_BUCKET_NAME"):
+    _s3 = {
+        "access_key": env("AWS_ACCESS_KEY_ID"),
+        "secret_key": env("AWS_SECRET_ACCESS_KEY"),
+        "endpoint_url": env("AWS_S3_ENDPOINT_URL"),
+        "region_name": env("AWS_S3_REGION_NAME", default="auto"),
+        "addressing_style": "path",
+        "signature_version": "s3v4",
+        "file_overwrite": False,
+    }
+    STORAGES = {
+        "default": {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": {
+                **_s3,
+                "bucket_name": env("AWS_STORAGE_BUCKET_NAME"),
+                "querystring_auth": False,
+                # URL público directo (ex.: Supabase .../storage/v1/object/public/<bucket>).
+                "custom_domain": env("AWS_S3_PUBLIC_DOMAIN", default=None),
+                "url_protocol": "https:",
+            },
+        },
+        "private": {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": {
+                **_s3,
+                "bucket_name": env("AWS_PRIVATE_BUCKET_NAME") or env("AWS_STORAGE_BUCKET_NAME"),
+                "querystring_auth": True,
+                "querystring_expire": 600,  # 10 minutos
+            },
+        },
+        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+    }
+else:
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "private": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+            "OPTIONS": {"location": BASE_DIR / "media" / "private", "base_url": "/media/private/"},
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
+            if not DEBUG
+            else "django.contrib.staticfiles.storage.StaticFilesStorage"
+        },
+    }
+
+# --- Produção atrás do proxy HTTPS do Render ---------------------------------
+CSRF_TRUSTED_ORIGINS = env("CSRF_TRUSTED_ORIGINS")
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    # O health check interno do Render chega por HTTP: não redireccionar aqui;
+    # o próprio Render já força HTTPS para o público.
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -147,6 +221,22 @@ else:
 
 # --- Regras do Solvo -------------------------------------------------------
 SMS_BACKEND = env("SMS_BACKEND")
+KAMBASMS_API_KEY = env("KAMBASMS_API_KEY")
+KAMBASMS_SENDER_ID = env("KAMBASMS_SENDER_ID")
+KAMBASMS_BASE_URL = env("KAMBASMS_BASE_URL")
+
+
+def _fixed_codes(entries: list[str]) -> dict[str, str]:
+    """ "+244900000001:123456" -> {"+244900000001": "123456"} (contas de revisão)."""
+    codes = {}
+    for entry in entries:
+        phone, _, code = entry.strip().partition(":")
+        if phone.startswith("+") and code.isdigit() and len(code) == 6:
+            codes[phone] = code
+    return codes
+
+
+OTP_FIXED_CODES = _fixed_codes(env("OTP_FIXED_CODES"))
 OTP_LENGTH = 6
 OTP_TTL_SECONDS = 300
 OTP_MAX_ATTEMPTS = 5

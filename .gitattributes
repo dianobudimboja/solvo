@@ -1,0 +1,4 @@
+# Scripts que correm em Linux (Docker/Render) têm de ter fim de linha LF,
+# mesmo quando o repositório é clonado no Windows.
+*.sh text eol=lf
+Dockerfile text eol=lf

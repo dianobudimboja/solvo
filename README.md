@@ -168,3 +168,48 @@ depois de ver o BI e a selfie.
 - A app pergunta pelos contadores de 15 em 15 s e ao voltar ao primeiro plano.
   **Avisos com a app fechada (push)** ficam para o build próprio: `expo-notifications` +
   token Expo guardado no utilizador e enviado a partir destes mesmos serviços.
+
+## Produção
+
+| Peça | Serviço | Plano | Notas |
+|---|---|---|---|
+| API (Django + Daphne) | Render, `render.yaml` | Free | Adormece após 15 min sem tráfego → `keep-alive.yml` faz ping de 10 em 10 min |
+| Base de dados | Supabase Postgres + PostGIS | Free | 500 MB; pausa após 7 dias sem actividade (o ping evita) |
+| Fotos e documentos | Supabase Storage (S3) | Free | 1 GB; `solvo-public` (fotos) e `solvo-private` (BI/selfie, URLs assinados) |
+| SMS (OTP) | KambaSMS | Pré-pago | O OTP é nosso; a KambaSMS só transporta o SMS |
+| App Android | EAS Build | Free | `preview` = APK por link; `production` = AAB para a Play Store |
+
+### 1. Supabase
+1. Novo projecto (região **eu-central-1 / Frankfurt**, perto do Render).
+2. SQL Editor: `create extension if not exists postgis; create extension if not exists unaccent;`
+3. Storage → criar buckets `solvo-public` (**Public**) e `solvo-private` (**privado**).
+4. Storage → S3 Configuration → criar *access key* (guarda o ID e o segredo).
+5. Database → Connect → *Session pooler* (porta 5432): copiar o URL e trocar
+   `postgresql://` por `postgis://`.
+
+### 2. Render
+New → Blueprint → este repositório. Preencher os segredos pedidos (`DATABASE_URL`,
+`KAMBASMS_*`, `OTP_FIXED_CODES`, `AWS_*`). No arranque, `start.sh` aplica as migrações e
+cria o catálogo. Criar o primeiro administrador: Shell do serviço →
+`python manage.py createsuperuser`.
+
+### 3. Keep-alive
+GitHub → Settings → Secrets and variables → Actions → **Variables** →
+`SOLVO_API_URL=https://solvo-api.onrender.com`.
+
+### 4. App (EAS)
+```bash
+cd mobile
+npx eas-cli@latest login
+npx eas-cli@latest init                       # liga o projecto à tua conta Expo
+npx eas-cli@latest build -p android --profile preview      # APK para testar (link)
+npx eas-cli@latest build -p android --profile production   # AAB para a Play Store
+npx eas-cli@latest submit -p android --profile production  # envia para "Teste interno"
+```
+- O URL da API está em `eas.json` (`EXPO_PUBLIC_API_URL`). Se o Render der outro nome ao
+  serviço, actualizar lá e em `ALLOWED_HOSTS`/`CSRF_TRUSTED_ORIGINS`.
+- Mapa no Android: criar uma chave *Maps SDK for Android* no Google Cloud e guardá-la no
+  EAS como variável `GOOGLE_MAPS_ANDROID_API_KEY` (visibilidade *Secret*). Sem chave, a app
+  mostra um cartão "Abrir no mapa" em vez do mapa.
+- Revisão da Google Play: indicar o número de `OTP_FIXED_CODES` e o código em
+  *App access* na Play Console.

@@ -7,8 +7,11 @@
  * A versão web está em LocationMap.web.tsx (o react-native-maps não corre
  * no browser).
  */
-import { Pressable, StyleSheet, View } from 'react-native';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
+
+import { LocationCard } from './LocationCard';
 
 import type { LatLng } from '@/lib/types';
 import { openInMaps } from '@/lib/maps';
@@ -25,7 +28,19 @@ type Props = {
 // ~1,5 km de lado: vê-se o bairro e as ruas à volta.
 const DELTA = { latitudeDelta: 0.012, longitudeDelta: 0.012 };
 
-export function LocationMap({ value, label, height = 180, editable, onChange }: Props) {
+// No Android o mapa nativo precisa de chave da Google Maps no build. O Expo Go
+// já traz uma; nos builds próprios só existe se GOOGLE_MAPS_ANDROID_API_KEY
+// estiver definida (app.config.ts).
+const ANDROID_MAPS =
+  Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
+  Constants.expoConfig?.extra?.androidMaps === true;
+
+export function LocationMap(props: Props) {
+  if (Platform.OS === 'android' && !ANDROID_MAPS) return <LocationCard {...props} />;
+  return <NativeMap {...props} />;
+}
+
+function NativeMap({ value, label, height = 180, editable, onChange }: Props) {
   const c = useColors();
   const coordinate = { latitude: value.lat, longitude: value.lng };
   const set = (p: { latitude: number; longitude: number }) => onChange?.({ lat: p.latitude, lng: p.longitude });

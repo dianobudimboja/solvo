@@ -8,9 +8,9 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "ao.cientificando.solvo",
+      "bundleIdentifier": "ao.solvo.app",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "O Solvo usa a tua localização para mostrar prestadores perto de ti."
+        "NSLocationWhenInUseUsageDescription": "O Solvo usa a tua localização para mostrar prestadores perto de ti e marcar a tua empresa no mapa."
       }
     },
     "android": {
@@ -21,10 +21,14 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "ao.cientificando.solvo",
+      "package": "ao.solvo.app",
       "permissions": [
         "ACCESS_COARSE_LOCATION",
-        "ACCESS_FINE_LOCATION"
+        "ACCESS_FINE_LOCATION",
+        "CAMERA"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "web": {
@@ -45,8 +49,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "O Solvo usa as tuas fotos para a verificação de identidade e o portefólio.",
-          "cameraPermission": "O Solvo usa a câmara para a selfie de verificação."
+          "photosPermission": "O Solvo usa as tuas fotos para a foto de perfil, o logótipo, o portefólio e a verificação de identidade.",
+          "cameraPermission": "O Solvo usa a câmara para a foto de perfil e a selfie de verificação.",
+          "microphonePermission": false
         }
       ]
     ],

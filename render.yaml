@@ -1,0 +1,59 @@
+# Blueprint do Render (Infrastructure as Code) para a API do Solvo.
+#
+# Base de dados e ficheiros ficam no Supabase (Postgres + PostGIS + Storage),
+# porque no plano gratuito do Render a base de dados expira aos 30 dias e o
+# disco do serviço é apagado a cada reinício. Ver README → "Produção".
+#
+# Valores com `sync: false` são segredos: o Render pede-os no painel ao criar.
+services:
+  - type: web
+    name: solvo-api
+    runtime: docker
+    plan: free
+    region: frankfurt # a região do Render mais próxima de Luanda
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    buildFilter:
+      paths: ["backend/**"] # só redeploy quando o backend muda
+    healthCheckPath: /health/
+    autoDeployTrigger: checksPass # só publica depois de o CI do GitHub passar
+    envVars:
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        value: solvo-api.onrender.com
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://solvo-api.onrender.com
+      # Supabase → Project Settings → Database → Connection string (Session pooler, porta 5432).
+      # Trocar o prefixo postgresql:// por postgis://
+      - key: DATABASE_URL
+        sync: false
+      # SMS (KambaSMS). Chaves kamba_test_... usam o sandbox (não envia).
+      - key: SMS_BACKEND
+        value: apps.accounts.sms.KambaSMSBackend
+      - key: KAMBASMS_API_KEY
+        sync: false
+      - key: KAMBASMS_SENDER_ID
+        sync: false
+      # Conta de revisão da Google Play: "+244900000001:246810" (código fixo, sem SMS).
+      - key: OTP_FIXED_CODES
+        sync: false
+      # Supabase Storage (S3): buckets "solvo-public" (público) e "solvo-private" (privado).
+      - key: AWS_STORAGE_BUCKET_NAME
+        value: solvo-public
+      - key: AWS_PRIVATE_BUCKET_NAME
+        value: solvo-private
+      - key: AWS_S3_ENDPOINT_URL
+        sync: false # https://<ref>.supabase.co/storage/v1/s3
+      - key: AWS_S3_REGION_NAME
+        sync: false # a região do projecto Supabase, ex.: eu-central-1
+      - key: AWS_S3_PUBLIC_DOMAIN
+        sync: false # <ref>.supabase.co/storage/v1/object/public/solvo-public
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: PROVIDER_REQUIRE_VERIFICATION
+        value: "True"
