@@ -3,9 +3,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { MapPin } from 'lucide-react-native';
 import { View } from 'react-native';
 
+import { AreaPhoto } from '@/components/area';
 import { Avatar, Badge, Button, Card, ErrorText, Loading, Rating, Row, Screen, T, VerifiedBadge } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useAreaStyle } from '@/lib/categoryStyle';
 import { kz, timeAgo } from '@/lib/format';
 import { space, useColors } from '@/lib/theme';
 import type { Paginated, ProviderDetail, Review } from '@/lib/types';
@@ -17,6 +19,8 @@ export default function ProviderScreen() {
   const provider = useQuery({ queryKey: ['provider', id], queryFn: () => api<ProviderDetail>(`/providers/${id}/`) });
   const reviews = useQuery({ queryKey: ['provider-reviews', id], queryFn: () => api<Paginated<Review>>(`/providers/${id}/reviews/`) });
 
+  const areaStyle = useAreaStyle();
+
   if (provider.isLoading) return <Loading />;
   if (!provider.data) return <Screen edges={[]}><ErrorText error={provider.error} /></Screen>;
   const p = provider.data;
@@ -24,6 +28,13 @@ export default function ProviderScreen() {
 
   return (
     <Screen edges={['bottom']}>
+      {(() => {
+        // Capa: 1.ª foto do portefólio real; senão, a fotografia da área principal.
+        const main = p.categories[0];
+        const area = areaStyle(main?.slug);
+        const cover = p.photos[0]?.image;
+        return <AreaPhoto area={cover ? { ...area, photo: cover } : area} icon={area.icon} height={160} />;
+      })()}
       <Row gap={space[4]}>
         <Avatar name={p.display_name} size={64} />
         <View style={{ flex: 1, gap: 4 }}>

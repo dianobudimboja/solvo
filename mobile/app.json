@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "ao.cientificando.solvo",
@@ -39,11 +39,7 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 160,
-          "backgroundColor": "#FFFFFF",
-          "dark": {
-            "image": "./assets/splash-icon.png",
-            "backgroundColor": "#0A1222"
-          }
+          "backgroundColor": "#FFFFFF"
         }
       ],
       [

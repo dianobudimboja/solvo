@@ -3,9 +3,11 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 
+import { AreaPhoto } from '@/components/area';
 import { ProviderCard } from '@/components/cards';
 import { Button, Chip, Empty, ErrorText, Loading, Row, Screen, Segmented, T } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useAreaStyle } from '@/lib/categoryStyle';
 import { useCurrentLocation } from '@/lib/location';
 import { space } from '@/lib/theme';
 import type { Category, Paginated, ProviderCard as Provider } from '@/lib/types';
@@ -18,6 +20,7 @@ export default function CategoryScreen() {
 
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories/') });
   const vertical = categories.data?.find((c) => c.slug === slug);
+  const areaStyle = useAreaStyle();
 
   const providers = useQuery({
     queryKey: ['providers', coords, service ?? slug, order],
@@ -30,6 +33,7 @@ export default function CategoryScreen() {
   return (
     <Screen edges={[]}>
       <Stack.Screen options={{ title: vertical?.name ?? '' }} />
+      {vertical ? <AreaPhoto area={areaStyle(vertical.slug)} icon={vertical.icon} height={150} title={vertical.name} /> : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2] }}>
         <Chip label="Todos" selected={!service} onPress={() => setService(null)} />
         {vertical?.children.map((s) => (

@@ -69,6 +69,13 @@ export const type = {
   caption: { fontFamily: font.medium, fontSize: 12, lineHeight: 16 },
 } as const;
 
+/**
+ * O Solvo usa sempre o tema claro (decisão de produto). Os tokens do tema
+ * escuro ficam definidos para uma versão futura.
+ */
+export const FORCE_LIGHT = true;
+
 export function useColors(): Colors {
-  return useColorScheme() === 'dark' ? dark : light;
+  const scheme = useColorScheme();
+  return !FORCE_LIGHT && scheme === 'dark' ? dark : light;
 }

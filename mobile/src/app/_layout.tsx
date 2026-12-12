@@ -61,7 +61,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
-          <StatusBar style="auto" />
+          <StatusBar style="dark" />
           <Navigator />
         </AuthProvider>
       </QueryClientProvider>

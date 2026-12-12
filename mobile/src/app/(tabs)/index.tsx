@@ -2,12 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Plus, Search } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
+import { AreaPhoto } from '@/components/area';
 import { ProviderCard } from '@/components/cards';
 import { Button, Card, CategoryIcon, Empty, ErrorText, Loading, Row, Screen, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { AREAS, useAreaStyle } from '@/lib/categoryStyle';
 import { useCurrentLocation } from '@/lib/location';
 import { radius, space, type, useColors } from '@/lib/theme';
 import type { Category, Paginated, ProviderCard as Provider } from '@/lib/types';
@@ -26,6 +28,8 @@ export default function Home() {
     queryFn: () => api<Paginated<Provider>>('/providers/', { query: { ...coords!, q: search, radius_km: 15 } }),
   });
 
+  const areaStyle = useAreaStyle();
+  const popular = categories.data?.filter((c) => AREAS[c.slug]?.photo).slice(0, 8) ?? [];
   const firstName = user?.name.split(' ')[0];
 
   return (
@@ -54,21 +58,38 @@ export default function Home() {
         <Button title="Publicar pedido" icon={Plus} onPress={() => router.push('/request/new')} style={{ marginTop: space[2] }} />
       </Card>
 
-      <T v="h2">Serviços</T>
+      {popular.length ? (
+        <>
+          <T v="h2">Mais procurados</T>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: space[3], paddingRight: space[4] }} style={{ marginRight: -space[4] }}>
+            {popular.map((cat) => (
+              <Pressable key={cat.id} onPress={() => router.push(`/category/${cat.slug}`)} accessibilityRole="button" accessibilityLabel={cat.name}>
+                <AreaPhoto area={areaStyle(cat.slug)} icon={cat.icon} title={cat.name} height={150} style={{ width: 200 }} />
+              </Pressable>
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
+
+      <T v="h2">Todos os serviços</T>
       {categories.isLoading ? <Loading /> : <ErrorText error={categories.error} />}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
-        {categories.data?.map((cat) => (
+        {categories.data?.map((cat) => {
+          const area = areaStyle(cat.slug);
+          return (
           <Pressable
             key={cat.id}
             onPress={() => router.push(`/category/${cat.slug}`)}
-            style={{ width: '30%', flexGrow: 1, alignItems: 'center', gap: space[2], padding: space[3], borderRadius: radius.lg, backgroundColor: c.surfaceAlt }}
+            style={{ width: '30%', flexGrow: 1, alignItems: 'center', gap: space[2], padding: space[3], borderRadius: radius.lg, backgroundColor: area.bg }}
           >
-            <CategoryIcon name={cat.icon} size={26} color={c.blue} />
+            <CategoryIcon name={cat.icon} size={26} color={area.fg} />
             <T v="caption" style={{ textAlign: 'center', fontSize: 11.5 }} numberOfLines={2} fit>
               {cat.name.replace('Electrodomésticos', 'Electro\u00addomésticos')}
             </T>
           </Pressable>
-        ))}
+          );
+        })}
       </View>
 
       <Row style={{ justifyContent: 'space-between' }}>
