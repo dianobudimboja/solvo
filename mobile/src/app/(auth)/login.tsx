@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BrandIntro, introAlreadyPlayed, LOGO_HEIGHT } from '@/components/BrandIntro';
 import { SolvoLogo } from '@/components/Logo';
 import { MatchAnimation } from '@/components/MatchAnimation';
 import { Button, ErrorText, Field, T } from '@/components/ui';
@@ -18,6 +19,18 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [keyboard, setKeyboard] = useState(false);
+
+  // Entrada da marca: o logótipo vem do centro até aqui; depois entra o resto.
+  const [introDone, setIntroDone] = useState(introAlreadyPlayed);
+  const [logoTarget, setLogoTarget] = useState<{ x: number; y: number } | null>(null);
+  const slot = useRef<React.ComponentRef<typeof View>>(null);
+  const reveal = useRef(new Animated.Value(introAlreadyPlayed() ? 1 : 0)).current;
+  const measureSlot = () => slot.current?.measureInWindow((x: number, y: number) => setLogoTarget({ x, y }));
+  const finishIntro = useCallback(() => {
+    setIntroDone(true);
+    Animated.timing(reveal, { toValue: 1, duration: 500, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [reveal]);
+  const rise = (d: number) => ({ opacity: reveal, transform: [{ translateY: reveal.interpolate({ inputRange: [0, 1], outputRange: [d, 0] }) }] });
 
   // Com o teclado aberto, o espaço é do formulário: a animação recolhe-se.
   useEffect(() => {
@@ -47,19 +60,25 @@ export default function Login() {
       <StatusBar style="light" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={[styles.hero, { paddingTop: insets.top + space[4] }]}>
-          {!keyboard ? <MatchAnimation /> : null}
+          {!keyboard ? (
+            <Animated.View style={[StyleSheet.absoluteFill, { opacity: reveal }]}>
+              <MatchAnimation />
+            </Animated.View>
+          ) : null}
           <View style={styles.brand}>
-            <SolvoLogo variant="light" height={34} />
+            <View ref={slot} onLayout={measureSlot} style={{ alignSelf: 'flex-start', opacity: introDone ? 1 : 0 }}>
+              <SolvoLogo variant="light" height={LOGO_HEIGHT} />
+            </View>
             {!keyboard ? (
-              <Text style={styles.headline}>
+              <Animated.Text style={[styles.headline, rise(14)]}>
                 Diz o que precisas.{'\n'}
                 <Text style={{ color: c.mint }}>O Solvo resolve.</Text>
-              </Text>
+              </Animated.Text>
             ) : null}
           </View>
         </View>
 
-        <View style={[styles.sheet, { backgroundColor: c.surface, paddingBottom: Math.max(insets.bottom, space[4]) }]}>
+        <Animated.View style={[styles.sheet, rise(60), { backgroundColor: c.surface, paddingBottom: Math.max(insets.bottom, space[4]) }]}>
           <ScrollView keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ gap: space[4] }}>
             <View style={{ gap: space[1] }}>
               <T v="h2">Entra no Solvo</T>
@@ -83,8 +102,9 @@ export default function Login() {
               Ao continuar, aceitas os Termos e a Política de Privacidade do Solvo.
             </T>
           </ScrollView>
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
+      {!introDone ? <BrandIntro target={logoTarget} onDone={finishIntro} /> : null}
     </View>
   );
 }

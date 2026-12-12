@@ -10,9 +10,9 @@
  * 60 fps também em telemóveis modestos. Com "Reduzir movimento" activo no
  * sistema, mostra um quadro parado do momento do encontro.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, Line, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, RadialGradient, Stop } from 'react-native-svg';
 
 import { AREAS } from '@/lib/categoryStyle';
 import { font } from '@/lib/theme';
@@ -111,44 +111,24 @@ export function MatchAnimation() {
   const cardBelow = chosen.y < h * 0.5;
   const cardY = cardBelow ? chosen.y + 18 : chosen.y - 82;
 
-  const roads = useMemo(() => {
-    if (!w) return null;
-    // Avenidas suaves e quarteirões: um mapa abstracto, não um mapa real.
-    return (
-      <>
-        <Path d={`M0 ${h * 0.3} C ${w * 0.3} ${h * 0.24}, ${w * 0.55} ${h * 0.4}, ${w} ${h * 0.34}`} stroke="#FFFFFF" strokeOpacity={0.09} strokeWidth={10} fill="none" />
-        <Path d={`M${w * 0.12} 0 C ${w * 0.2} ${h * 0.4}, ${w * 0.05} ${h * 0.7}, ${w * 0.18} ${h}`} stroke="#FFFFFF" strokeOpacity={0.07} strokeWidth={8} fill="none" />
-        <Path d={`M0 ${h * 0.78} C ${w * 0.35} ${h * 0.7}, ${w * 0.6} ${h * 0.86}, ${w} ${h * 0.76}`} stroke="#FFFFFF" strokeOpacity={0.07} strokeWidth={8} fill="none" />
-        <Path d={`M${w * 0.7} 0 C ${w * 0.62} ${h * 0.3}, ${w * 0.78} ${h * 0.6}, ${w * 0.66} ${h}`} stroke="#FFFFFF" strokeOpacity={0.06} strokeWidth={6} fill="none" />
-        {Array.from({ length: 9 }, (_, i) => (
-          <Line key={`v${i}`} x1={(w / 9) * i + 12} y1={0} x2={(w / 9) * i - 12} y2={h} stroke="#FFFFFF" strokeOpacity={0.035} strokeWidth={1} />
-        ))}
-        {Array.from({ length: 12 }, (_, i) => (
-          <Line key={`h${i}`} x1={0} y1={(h / 12) * i} x2={w} y2={(h / 12) * i + 10} stroke="#FFFFFF" strokeOpacity={0.035} strokeWidth={1} />
-        ))}
-      </>
-    );
-  }, [w, h]);
-
   return (
     <View style={StyleSheet.absoluteFill} onLayout={onLayout} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {w ? (
         <>
           <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
             <Defs>
-              <RadialGradient id="glow" cx={pin.x} cy={pin.y} r={w * 0.7} gradientUnits="userSpaceOnUse">
-                <Stop offset="0" stopColor={BLUE} stopOpacity={0.38} />
+              <RadialGradient id="glow" cx={pin.x} cy={pin.y} r={w * 0.55} gradientUnits="userSpaceOnUse">
+                <Stop offset="0" stopColor={BLUE} stopOpacity={0.16} />
                 <Stop offset="1" stopColor={BLUE} stopOpacity={0} />
               </RadialGradient>
             </Defs>
-            <Circle cx={pin.x} cy={pin.y} r={w * 0.7} fill="url(#glow)" />
-            {roads}
+            <Circle cx={pin.x} cy={pin.y} r={w * 0.55} fill="url(#glow)" />
           </Svg>
 
           {/* Cidade: prestadores a cintilar. */}
           {CITY.map((p, i) => {
             const { x, y } = at(p);
-            const op = twinkle.interpolate({ inputRange: [0, 1], outputRange: i % 2 ? [0.18, 0.5] : [0.5, 0.18] });
+            const op = twinkle.interpolate({ inputRange: [0, 1], outputRange: i % 2 ? [0.12, 0.38] : [0.38, 0.12] });
             return <Animated.View key={i} style={[styles.cityDot, { left: x - 3, top: y - 3, opacity: op }]} />;
           })}
 
@@ -235,10 +215,10 @@ const styles = StyleSheet.create({
   cityDot: { position: 'absolute', width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFFFFF' },
   provider: {
     position: 'absolute', width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)',
+    backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)',
   },
   chosen: { width: 34, height: 34, borderRadius: 17, backgroundColor: MINT, borderColor: '#FFFFFF', borderWidth: 2 },
-  ripple: { position: 'absolute', width: 60, height: 60, borderRadius: 30, borderWidth: 1.5, borderColor: '#7FA0FF' },
+  ripple: { position: 'absolute', width: 60, height: 60, borderRadius: 30, borderWidth: 1.5, borderColor: 'rgba(120,150,240,0.7)' },
   pin: { position: 'absolute', width: 18, height: 18, borderRadius: 9, backgroundColor: BLUE, borderWidth: 3, borderColor: '#FFFFFF' },
   bubble: {
     position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 10,

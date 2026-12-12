@@ -31,6 +31,135 @@ DEMO = [
     ("Prof. Mateus", "individual", "explicacoes", "Matemática e Física, 10.ª–12.ª", 5000),
     ("Sabores da Banda", "individual", "cozinheira", "Cozinha angolana para eventos", 30000),
     ("Mecânico Zé", "individual", "mecanico", "Diagnóstico e reparação ao domicílio", 15000),
+    # Novas áreas (dez. 2026). Extras: outros serviços do mesmo prestador.
+    (
+        "Ngola Digital",
+        "company",
+        "websites",
+        "Websites institucionais e landing pages",
+        250000,
+        [
+            ("ecommerce", "Loja online com pagamentos", 450000),
+            ("seo-anuncios", "Gestão de anúncios Google e Meta", 80000),
+        ],
+    ),
+    (
+        "Kianda Apps",
+        "company",
+        "apps-moveis",
+        "Apps Android e iOS (Flutter e React Native)",
+        900000,
+        [
+            ("software-medida", "Sistemas de gestão à medida", 1200000),
+            ("integracoes-api", "Integração com Multicaixa e APIs", 300000),
+        ],
+    ),
+    (
+        "Edson Dev",
+        "individual",
+        "software-medida",
+        "Backend Python/Django e APIs REST",
+        350000,
+        [
+            ("ia-chatbots", "Chatbots para WhatsApp e site", 200000),
+            ("analise-dados", "Dashboards em Power BI", 150000),
+        ],
+    ),
+    (
+        "Pixel Mwangolé",
+        "individual",
+        "design-grafico",
+        "Logótipo e identidade visual completa",
+        120000,
+        [
+            ("design-ui-ux", "Design de apps e websites no Figma", 180000),
+            ("marketing-digital", "Gestão de redes sociais (mês)", 90000),
+        ],
+    ),
+    (
+        "Luz do Sol Energia",
+        "company",
+        "energia-solar",
+        "Kits solares com baterias de lítio",
+        1500000,
+        [
+            ("inversores", "Inversores e UPS para casa e escritório", 250000),
+            ("geradores", "Manutenção de geradores", 25000),
+        ],
+    ),
+    (
+        "Água Viva Furos",
+        "company",
+        "furos",
+        "Furos de água com licenciamento",
+        900000,
+        [
+            ("bombas-agua", "Bombas e hidropressores", 45000),
+            ("cisternas", "Instalação de cisternas", 60000),
+        ],
+    ),
+    (
+        "Vigia Segura",
+        "company",
+        "cctv",
+        "Câmaras com visualização no telemóvel",
+        180000,
+        [
+            ("alarmes", "Alarmes com aviso por SMS", 120000),
+            ("cerca-electrica", "Cerca eléctrica com certificação", 300000),
+        ],
+    ),
+    (
+        "Contas em Dia",
+        "company",
+        "contabilidade",
+        "Contabilidade e IVA para PME",
+        75000,
+        [
+            ("constituicao-empresas", "Constituição de empresa no Guiché Único", 120000),
+            ("recursos-humanos", "Processamento salarial e INSS", 40000),
+        ],
+    ),
+    (
+        "Cuidar Bem",
+        "company",
+        "cuidador-idosos",
+        "Cuidadores com formação, turnos de 12 h",
+        25000,
+        [("enfermagem", "Enfermagem ao domicílio", 20000)],
+    ),
+    (
+        "Babás de Confiança",
+        "company",
+        "babysitter",
+        "Babysitters verificadas, à hora ou por mês",
+        4000,
+    ),
+    ("FisioCasa", "individual", "fisioterapia", "Fisioterapia e reabilitação em casa", 15000),
+    (
+        "PetKianda",
+        "company",
+        "banho-tosquia",
+        "Banho e tosquia ao domicílio",
+        12000,
+        [("veterinario", "Consulta veterinária ao domicílio", 20000)],
+    ),
+    ("Lavandaria Express", "company", "lavandaria-entrega", "Recolha e entrega em 48 h", 5000),
+    (
+        "AutoDiag Luanda",
+        "company",
+        "diagnostico-auto",
+        "Diagnóstico por computador ao domicílio",
+        20000,
+    ),
+    (
+        "Brilho Casa",
+        "company",
+        "limpeza-profunda",
+        "Limpeza profunda com equipamento profissional",
+        45000,
+    ),
+    ("Remodela+", "company", "remodelacao", "Remodelação chave na mão de cozinhas e WC", 800000),
 ]
 ZONES = [
     ("Talatona", -8.9167, 13.1833),
@@ -48,7 +177,7 @@ class Command(BaseCommand):
             raise CommandError("seed_demo só corre com DEBUG=True.")
         seed_categories()
         rng = random.Random(42)
-        for i, (name, kind, slug, title, price) in enumerate(DEMO):
+        for i, (name, kind, slug, title, price, *extra) in enumerate(DEMO):
             zone, lat, lng = ZONES[i % len(ZONES)]
             user, _ = User.objects.get_or_create(phone=f"+24499900{i:04d}", defaults={"name": name})
             profile, _ = ProviderProfile.objects.update_or_create(
@@ -69,9 +198,14 @@ class Command(BaseCommand):
                     "bio": f"{title}. Atendemos em {zone} e arredores.",
                 },
             )
-            category = Category.objects.get(slug=slug)
-            profile.categories.set([category])
-            Offer.objects.get_or_create(
-                provider=profile, category=category, title=title, defaults={"price_from": price}
-            )
+            offers = [(slug, title, price), *(extra[0] if extra else [])]
+            categories = {o_slug: Category.objects.get(slug=o_slug) for o_slug, _, _ in offers}
+            profile.categories.set(categories.values())
+            for o_slug, o_title, o_price in offers:
+                Offer.objects.get_or_create(
+                    provider=profile,
+                    category=categories[o_slug],
+                    title=o_title,
+                    defaults={"price_from": o_price},
+                )
         self.stdout.write(self.style.SUCCESS(f"{len(DEMO)} prestadores de demonstração prontos."))

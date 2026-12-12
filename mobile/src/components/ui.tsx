@@ -3,8 +3,7 @@
  * calma, uma acção principal por ecrã, confiança visível.
  */
 import {
-  AirVent, BadgeCheck, Briefcase, Car, ChefHat, CircleHelp, GraduationCap, HeartPulse, LucideIcon,
-  PaintRoller, Refrigerator, Shirt, Smartphone, Sparkles, SprayCan, Star, Trees, Truck, Wrench,
+  AirVent, BadgeCheck, Briefcase, Car, ChefHat, CircleHelp, Code, GraduationCap, HandHeart, HeartPulse, LucideIcon, PaintRoller, PawPrint, Refrigerator, ShieldCheck, Shirt, Smartphone, Sparkles, SprayCan, Star, Trees, Truck, Wrench, Zap,
 } from 'lucide-react-native';
 import { ReactNode } from 'react';
 import {
@@ -246,6 +245,7 @@ const ICONS: Record<string, LucideIcon> = {
   refrigerator: Refrigerator, smartphone: Smartphone, 'paint-roller': PaintRoller, truck: Truck,
   'graduation-cap': GraduationCap, 'chef-hat': ChefHat, trees: Trees, car: Car,
   'heart-pulse': HeartPulse, briefcase: Briefcase,
+  code: Code, zap: Zap, 'shield-check': ShieldCheck, 'hand-heart': HandHeart, 'paw-print': PawPrint,
 };
 
 export function CategoryIcon({ name, size = 24, color }: { name: string; size?: number; color?: string }) {

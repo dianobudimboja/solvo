@@ -9,10 +9,15 @@ import { ProviderCard } from '@/components/cards';
 import { Button, Card, CategoryIcon, Empty, ErrorText, Loading, Row, Screen, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { AREAS, useAreaStyle } from '@/lib/categoryStyle';
+import { useAreaStyle } from '@/lib/categoryStyle';
 import { useCurrentLocation } from '@/lib/location';
-import { radius, space, type, useColors } from '@/lib/theme';
+import { font, radius, space, type, useColors } from '@/lib/theme';
 import type { Category, Paginated, ProviderCard as Provider } from '@/lib/types';
+
+const POPULAR = [
+  'manicure-pedicure', 'canalizacao', 'ac-manutencao', 'limpeza-domestica', 'energia-solar', 'websites',
+  'apps-moveis', 'electricidade', 'cctv', 'trancas', 'explicacoes', 'mecanico', 'babysitter', 'contabilidade',
+];
 
 export default function Home() {
   const { user } = useAuth();
@@ -29,7 +34,13 @@ export default function Home() {
   });
 
   const areaStyle = useAreaStyle();
-  const popular = categories.data?.filter((c) => AREAS[c.slug]?.photo).slice(0, 8) ?? [];
+  // Serviços concretos mais pedidos (atalho directo para a lista filtrada).
+  const popular = POPULAR.flatMap((slug) => {
+    const parent = categories.data?.find((v) => v.children.some((s) => s.slug === slug));
+    const service = parent?.children.find((s) => s.slug === slug);
+    return parent && service ? [{ parent, service }] : [];
+  });
+  const totalServices = categories.data?.reduce((n, v) => n + v.children.length, 0) ?? 0;
   const firstName = user?.name.split(' ')[0];
 
   return (
@@ -46,7 +57,7 @@ export default function Home() {
           onChangeText={setQ}
           onSubmitEditing={() => setSearch(q.trim())}
           returnKeyType="search"
-          placeholder="Ex.: manicure, canalizador, AC"
+          placeholder="Ex.: manicure, canalizador, website"
           placeholderTextColor={c.inkMuted}
           style={[type.body, { flex: 1, color: c.ink }]}
         />
@@ -60,36 +71,53 @@ export default function Home() {
 
       {popular.length ? (
         <>
-          <T v="h2">Mais procurados</T>
+          <T v="h2">Populares agora</T>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ gap: space[3], paddingRight: space[4] }} style={{ marginRight: -space[4] }}>
-            {popular.map((cat) => (
-              <Pressable key={cat.id} onPress={() => router.push(`/category/${cat.slug}`)} accessibilityRole="button" accessibilityLabel={cat.name}>
-                <AreaPhoto area={areaStyle(cat.slug)} icon={cat.icon} title={cat.name} height={150} style={{ width: 200 }} />
-              </Pressable>
-            ))}
+            {popular.map(({ service, parent }) => {
+              const area = areaStyle(parent.slug);
+              return (
+                <Pressable
+                  key={service.slug}
+                  onPress={() => router.push({ pathname: '/category/[slug]', params: { slug: parent.slug, service: service.slug } })}
+                  accessibilityRole="button"
+                  accessibilityLabel={service.name}
+                  style={({ pressed }) => [{
+                    width: 168, padding: space[3], gap: space[3], borderRadius: radius.lg, borderWidth: 1,
+                    borderColor: c.line, backgroundColor: c.surface, opacity: pressed ? 0.85 : 1,
+                  }]}
+                >
+                  <View style={{ width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: area.bg }}>
+                    <CategoryIcon name={area.icon} size={20} color={area.fg} />
+                  </View>
+                  <View style={{ gap: 2 }}>
+                    <T v="label" numberOfLines={2} style={{ fontFamily: font.semibold, minHeight: 40 }}>{service.name}</T>
+                    <T v="caption" muted numberOfLines={1}>{parent.name}</T>
+                  </View>
+                </Pressable>
+              );
+            })}
           </ScrollView>
         </>
       ) : null}
 
-      <T v="h2">Todos os serviços</T>
+      <Row style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <T v="h2">Áreas de serviço</T>
+        {categories.data ? <T v="caption" muted>{totalServices} serviços</T> : null}
+      </Row>
       {categories.isLoading ? <Loading /> : <ErrorText error={categories.error} />}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
-        {categories.data?.map((cat) => {
-          const area = areaStyle(cat.slug);
-          return (
+        {categories.data?.map((cat) => (
           <Pressable
             key={cat.id}
             onPress={() => router.push(`/category/${cat.slug}`)}
-            style={{ width: '30%', flexGrow: 1, alignItems: 'center', gap: space[2], padding: space[3], borderRadius: radius.lg, backgroundColor: area.bg }}
+            accessibilityRole="button"
+            accessibilityLabel={`${cat.name}, ${cat.children.length} serviços`}
+            style={({ pressed }) => [{ width: '47%', flexGrow: 1, opacity: pressed ? 0.85 : 1 }]}
           >
-            <CategoryIcon name={cat.icon} size={26} color={area.fg} />
-            <T v="caption" style={{ textAlign: 'center', fontSize: 11.5 }} numberOfLines={2} fit>
-              {cat.name.replace('Electrodomésticos', 'Electro\u00addomésticos')}
-            </T>
+            <AreaPhoto area={areaStyle(cat.slug)} icon={cat.icon} title={cat.name} subtitle={`${cat.children.length} serviços`} height={128} />
           </Pressable>
-          );
-        })}
+        ))}
       </View>
 
       <Row style={{ justifyContent: 'space-between' }}>

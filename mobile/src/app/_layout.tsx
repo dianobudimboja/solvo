@@ -4,9 +4,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { BrandIntro, introAlreadyPlayed } from '@/components/BrandIntro';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { font, useColors } from '@/lib/theme';
 
@@ -17,7 +18,10 @@ const queryClient = new QueryClient({
 });
 
 function Navigator() {
-  const { ready } = useAuth();
+  const { ready, user } = useAuth();
+  // Com sessão: o logótipo aparece sobre navy e desvanece para a app.
+  // Sem sessão, o ecrã de entrada faz a sua própria animação.
+  const [veilDone, setVeilDone] = useState(false);
   const c = useColors();
   const [fontsLoaded] = useFonts({
     Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold,
@@ -31,6 +35,7 @@ function Navigator() {
   if (!ready || !fontsLoaded) return null;
 
   return (
+    <>
     <Stack
       screenOptions={{
         headerTintColor: c.ink,
@@ -53,6 +58,8 @@ function Navigator() {
       <Stack.Screen name="chat/[id]" options={{ title: 'Conversa' }} />
       <Stack.Screen name="provider-setup" options={{ title: 'Oferecer serviços' }} />
     </Stack>
+    {!veilDone && user?.name && !introAlreadyPlayed() ? <BrandIntro onDone={() => setVeilDone(true)} /> : null}
+    </>
   );
 }
 

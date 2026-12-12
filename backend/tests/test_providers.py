@@ -13,7 +13,11 @@ def test_categories_tree_is_public(anon, categories):
     assert r.status_code == 200
     beleza = next(c for c in r.data if c["slug"] == "beleza")
     assert {"slug": "manicure-pedicure"}.items() <= beleza["children"][0].items()
-    assert len(r.data) == 14
+    from apps.catalog.seed import CATEGORIES
+
+    assert len(r.data) == len(CATEGORIES)
+    digital = next(c for c in r.data if c["slug"] == "digital")
+    assert len(digital["children"]) >= 10
 
 
 def test_search_orders_by_distance_and_respects_radius(anon, make_provider):

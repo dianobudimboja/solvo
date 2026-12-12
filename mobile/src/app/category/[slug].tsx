@@ -1,26 +1,30 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
+import { Check } from 'lucide-react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AreaPhoto } from '@/components/area';
 import { ProviderCard } from '@/components/cards';
-import { Button, Chip, Empty, ErrorText, Loading, Row, Screen, Segmented, T } from '@/components/ui';
+import { Button, CategoryIcon, Empty, ErrorText, Loading, Row, Screen, Segmented, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAreaStyle } from '@/lib/categoryStyle';
 import { useCurrentLocation } from '@/lib/location';
-import { space } from '@/lib/theme';
+import { radius, space, useColors } from '@/lib/theme';
 import type { Category, Paginated, ProviderCard as Provider } from '@/lib/types';
 
 export default function CategoryScreen() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { slug, service: initialService } = useLocalSearchParams<{ slug: string; service?: string }>();
   const { coords } = useCurrentLocation();
-  const [service, setService] = useState<string | null>(null);
+  const c = useColors();
+  const [service, setService] = useState<string | null>(initialService ?? null);
   const [order, setOrder] = useState<'distance' | 'rating'>('distance');
 
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories/') });
   const vertical = categories.data?.find((c) => c.slug === slug);
   const areaStyle = useAreaStyle();
+  const area = areaStyle(slug);
+  const selectedName = vertical?.children.find((s) => s.slug === service)?.name;
 
   const providers = useQuery({
     queryKey: ['providers', coords, service ?? slug, order],
@@ -33,13 +37,47 @@ export default function CategoryScreen() {
   return (
     <Screen edges={[]}>
       <Stack.Screen options={{ title: vertical?.name ?? '' }} />
-      {vertical ? <AreaPhoto area={areaStyle(vertical.slug)} icon={vertical.icon} height={150} title={vertical.name} /> : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2] }}>
-        <Chip label="Todos" selected={!service} onPress={() => setService(null)} />
-        {vertical?.children.map((s) => (
-          <Chip key={s.slug} label={s.name} selected={service === s.slug} onPress={() => setService(s.slug)} />
-        ))}
-      </ScrollView>
+      {vertical ? (
+        <AreaPhoto area={area} icon={vertical.icon} height={170} title={vertical.name} subtitle={`${vertical.children.length} serviços`} />
+      ) : null}
+
+      {vertical ? (
+        <View style={{ gap: space[3] }}>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <T v="h3">Escolhe o serviço</T>
+            {service ? (
+              <Pressable onPress={() => setService(null)} hitSlop={8}>
+                <T v="label" color={c.blue}>Ver todos</T>
+              </Pressable>
+            ) : null}
+          </Row>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+            {vertical.children.map((s) => {
+              const selected = service === s.slug;
+              return (
+                <Pressable
+                  key={s.slug}
+                  onPress={() => setService(selected ? null : s.slug)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  style={({ pressed }) => [styles.service, {
+                    borderColor: selected ? area.fg : c.line,
+                    backgroundColor: selected ? area.bg : c.surface,
+                    opacity: pressed ? 0.85 : 1,
+                  }]}
+                >
+                  <View style={[styles.serviceIcon, { backgroundColor: selected ? area.fg : area.bg }]}>
+                    {selected ? <Check size={14} color="#FFFFFF" strokeWidth={2.5} /> : <CategoryIcon name={area.icon} size={14} color={area.fg} />}
+                  </View>
+                  <T v="label" numberOfLines={3} style={{ flex: 1, color: selected ? area.fg : c.ink }}>{s.name}</T>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
+
+      <T v="h3">{selectedName ? `Prestadores · ${selectedName}` : 'Prestadores nesta área'}</T>
       <Segmented
         value={order}
         onChange={setOrder}
@@ -62,3 +100,11 @@ export default function CategoryScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  service: {
+    width: '48.5%', flexDirection: 'row', alignItems: 'center', gap: space[2],
+    minHeight: 52, paddingHorizontal: space[2], paddingVertical: space[2], borderRadius: radius.md, borderWidth: 1,
+  },
+  serviceIcon: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+});
