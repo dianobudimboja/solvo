@@ -61,6 +61,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "apps.core.middleware.ApiJsonErrorsMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -157,5 +158,6 @@ LOGGING = {
         "apps": {"handlers": ["console"], "level": "INFO"},
         # Mostra "Listening on TCP address ..." no arranque.
         "daphne": {"handlers": ["console"], "level": "INFO"},
+        "solvo.api": {"handlers": ["console"], "level": "INFO"},
     },
 }

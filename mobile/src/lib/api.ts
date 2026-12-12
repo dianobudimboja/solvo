@@ -112,7 +112,16 @@ export async function api<T>(path: string, opts: Options = {}, retry = true): Pr
     onSessionExpired?.();
   }
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  let data: unknown = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    // Resposta que não é JSON (página de erro HTML, proxy, endereço errado).
+    if (__DEV__) console.warn(`[api] ${res.status} ${url} devolveu não-JSON:`, text.slice(0, 300));
+    throw new ApiError(res.status, res.status >= 500
+      ? `O servidor teve um problema (erro ${res.status}). Tenta outra vez dentro de momentos.`
+      : `Resposta inesperada do servidor (erro ${res.status}). Confirma o endereço da API.`);
+  }
   if (!res.ok) throw new ApiError(res.status, data);
   return data as T;
 }
