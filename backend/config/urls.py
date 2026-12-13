@@ -29,6 +29,7 @@ urlpatterns = [
     path(
         "privacidade/", TemplateView.as_view(template_name="privacidade.html"), name="privacidade"
     ),
+    path("termos/", TemplateView.as_view(template_name="termos.html"), name="termos"),
     path("eliminar-conta/", account_deletion_request, name="eliminar-conta"),
 ]
 
