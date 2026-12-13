@@ -53,6 +53,14 @@
           "cameraPermission": "O Solvo usa a câmara para a foto de perfil e a selfie de verificação.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "# Room/WorkManager: o Room cria a base de dados por reflexao (<Classe>_Impl).\n# Sem isto, o R8 renomeia as classes e a app fecha ao arrancar.\n-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class androidx.work.impl.WorkDatabase { *; }\n-keep class androidx.work.impl.WorkDatabase_Impl { *; }\n-keep class androidx.work.** { *; }\n-dontwarn androidx.work.**"
+          }
+        }
       ]
     ],
     "scheme": "solvo",
