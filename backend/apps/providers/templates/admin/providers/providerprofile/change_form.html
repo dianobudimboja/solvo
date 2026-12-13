@@ -1,0 +1,22 @@
+{% extends "admin/change_form.html" %}
+{% block object-tools %}
+  {{ block.super }}
+  {% if original %}
+    <div style="margin:0 0 16px;padding:12px 16px;border-radius:8px;background:#F1F5F9;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <span>Estado: <b>{{ original.get_verification_status_display }}</b></span>
+      {% if original.verification_status != "verified" %}
+        <button type="submit" form="providerprofile_form" name="_approve" value="1"
+                style="background:#047857;color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer">
+          ✓ Aprovar verificação
+        </button>
+      {% endif %}
+      {% if original.verification_status != "rejected" %}
+        <button type="submit" form="providerprofile_form" name="_reject" value="1"
+                style="background:#B91C1C;color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer">
+          ✕ Rejeitar
+        </button>
+      {% endif %}
+      <span style="color:#64748B">O prestador recebe uma notificação na app.</span>
+    </div>
+  {% endif %}
+{% endblock %}

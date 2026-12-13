@@ -1,5 +1,6 @@
 from django.contrib import admin, messages
 from django.contrib.gis.admin import GISModelAdmin
+from django.http import HttpResponseRedirect
 from django.utils.html import format_html
 
 from .models import Offer, PortfolioPhoto, ProviderProfile
@@ -22,7 +23,7 @@ class ProviderProfileAdmin(GISModelAdmin):
         "display_name",
         "kind",
         "user",
-        "verification_status",
+        "verification_badge",
         "rating_avg",
         "jobs_completed",
         "created_at",
@@ -40,6 +41,41 @@ class ProviderProfileAdmin(GISModelAdmin):
     filter_horizontal = ["categories"]
     inlines = [OfferInline, PhotoInline]
     actions = ["approve", "reject"]
+    # Botões "Aprovar"/"Rejeitar" no topo da ficha do prestador.
+    change_form_template = "admin/providers/providerprofile/change_form.html"
+
+    @admin.display(description="Verificação", ordering="verification_status")
+    def verification_badge(self, obj):
+        colors = {"pending": "#B45309", "verified": "#047857", "rejected": "#B91C1C"}
+        return format_html(
+            '<b style="color:{}">{}</b>',
+            colors.get(obj.verification_status, "#334155"),
+            obj.get_verification_status_display(),
+        )
+
+    def save_model(self, request, obj, form, change):
+        """Mudar o estado no formulário tem o mesmo efeito que as acções:
+        data de verificação e notificação ao prestador."""
+        if change and "verification_status" in form.changed_data:
+            new_status = obj.verification_status
+            obj.verification_status = form.initial["verification_status"]
+            super().save_model(request, obj, form, change)
+            set_verification(obj, new_status)
+            return
+        super().save_model(request, obj, form, change)
+
+    def response_change(self, request, obj):
+        for key, status, label, level in (
+            ("_approve", ProviderProfile.Verification.VERIFIED, "verificado", messages.SUCCESS),
+            ("_reject", ProviderProfile.Verification.REJECTED, "rejeitado", messages.WARNING),
+        ):
+            if key in request.POST:
+                set_verification(obj, status)
+                self.message_user(
+                    request, f"{obj.display_name}: {label}. O prestador foi notificado.", level
+                )
+                return HttpResponseRedirect(request.path)
+        return super().response_change(request, obj)
 
     @admin.display(description="BI")
     def id_document_preview(self, obj):
