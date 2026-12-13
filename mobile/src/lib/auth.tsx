@@ -8,14 +8,17 @@ type VerifyResult = { access: string; refresh: string; is_new: boolean; user: Us
 type AuthState = {
   ready: boolean;
   user: User | null;
-  requestCode: (phone: string) => Promise<void>;
-  verifyCode: (phone: string, code: string) => Promise<VerifyResult>;
+  requestCode: (id: LoginId) => Promise<void>;
+  verifyCode: (id: LoginId, code: string) => Promise<VerifyResult>;
   refreshUser: () => Promise<void>;
   /** Substitui o utilizador em memória (ex.: depois de mudar a foto). */
   setUser: (user: User) => void;
-  updateUser: (patch: Partial<Pick<User, 'name'>>) => Promise<void>;
+  updateUser: (patch: Partial<Pick<User, 'name' | 'contact_phone'>>) => Promise<void>;
   signOut: () => Promise<void>;
 };
+
+/** Entrar por telefone (SMS) ou por email — exactamente um. */
+export type LoginId = { phone: string; email?: never } | { email: string; phone?: never };
 
 const AuthContext = createContext<AuthState | null>(null);
 
@@ -44,11 +47,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       ready,
       user,
-      requestCode: async (phone) => {
-        await api('/auth/otp/request/', { body: { phone } });
+      requestCode: async (id) => {
+        await api('/auth/otp/request/', { body: id });
       },
-      verifyCode: async (phone, code) => {
-        const res = await api<VerifyResult>('/auth/otp/verify/', { body: { phone, code } });
+      verifyCode: async (id, code) => {
+        const res = await api<VerifyResult>('/auth/otp/verify/', { body: { ...id, code } });
         await saveTokens(res.access, res.refresh);
         setUser(res.user);
         return res;

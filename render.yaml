@@ -37,6 +37,15 @@ services:
         sync: false
       - key: KAMBASMS_SENDER_ID
         sync: false
+      # Email OTP grátis (Brevo, API HTTPS: o Render gratuito bloqueia SMTP).
+      - key: OTP_EMAIL_BACKEND
+        value: apps.accounts.email_otp.BrevoEmailBackend
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL
+        sync: false
+      - key: BREVO_SENDER_NAME
+        value: Solvo
       # Conta de revisão da Google Play: "+244900000001:246810" (código fixo, sem SMS).
       - key: OTP_FIXED_CODES
         sync: false

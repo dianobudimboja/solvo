@@ -2,6 +2,7 @@ import pytest
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from apps.accounts.email_otp import LocMemEmailBackend
 from apps.accounts.models import User
 from apps.accounts.sms import LocMemSMSBackend
 from apps.catalog.models import Category
@@ -20,11 +21,13 @@ CACUACO = (-8.7769, 13.3700)  # ~26 km de Talatona
 def _settings(settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path / "media"
     settings.SMS_BACKEND = "apps.accounts.sms.LocMemSMSBackend"
+    settings.OTP_EMAIL_BACKEND = "apps.accounts.email_otp.LocMemEmailBackend"
     settings.PROVIDER_REQUIRE_VERIFICATION = True
     no_throttle = {"otp_request": None, "otp_verify": None, "image_upload": None}
     settings.REST_FRAMEWORK = {**settings.REST_FRAMEWORK, "DEFAULT_THROTTLE_RATES": no_throttle}
     settings.CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
     LocMemSMSBackend.outbox.clear()
+    LocMemEmailBackend.outbox.clear()
 
 
 @pytest.fixture

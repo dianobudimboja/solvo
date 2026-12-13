@@ -10,6 +10,16 @@ from django.test import RequestFactory
 from apps.notifications.models import Notification
 from apps.providers.models import ProviderProfile
 
+
+@pytest.fixture(autouse=True)
+def _static_sem_manifesto(settings):
+    # Sem collectstatic nos testes o manifesto do WhiteNoise não existe.
+    settings.STORAGES = {
+        **settings.STORAGES,
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
+
+
 pytestmark = pytest.mark.django_db
 
 

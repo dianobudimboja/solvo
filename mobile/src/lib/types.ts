@@ -5,7 +5,11 @@ export type LatLng = { lat: number; lng: number };
 
 export type User = {
   id: number;
-  phone: string;
+  /** Identidade de login por SMS; null em contas criadas por email. */
+  phone: string | null;
+  email: string | null;
+  /** Número indicado para contacto (contas por email). */
+  contact_phone: string;
   name: string;
   avatar: string | null;
   is_provider: boolean;

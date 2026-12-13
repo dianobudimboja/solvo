@@ -187,9 +187,18 @@ depois de ver o BI e a selfie.
 5. Database → Connect → *Session pooler* (porta 5432): copiar o URL e trocar
    `postgresql://` por `postgis://`.
 
+### Login por email (grátis)
+Além do SMS, o Solvo aceita entrada por **email + código** (`POST /auth/otp/request/` e
+`/auth/otp/verify/` com `{"email": ...}` em vez de `{"phone": ...}`). Usa a API da
+[Brevo](https://www.brevo.com) (300 emails/dia grátis) porque o plano gratuito do Render
+bloqueia SMTP. Em Brevo: criar conta → *Senders, Domains & Dedicated IPs* → validar o
+email remetente → *SMTP & API* → criar chave API. No Render: `OTP_EMAIL_BACKEND`,
+`BREVO_API_KEY`, `BREVO_SENDER_EMAIL`. Contas por email guardam um `contact_phone`
+(não verificado) para o botão "Ligar"; o telefone de login só muda por código.
+
 ### 2. Render
 New → Blueprint → este repositório. Preencher os segredos pedidos (`DATABASE_URL`,
-`KAMBASMS_*`, `OTP_FIXED_CODES`, `AWS_*`). No arranque, `start.sh` aplica as migrações e
+`KAMBASMS_*`, `BREVO_*`, `OTP_FIXED_CODES`, `AWS_*`). No arranque, `start.sh` aplica as migrações e
 cria o catálogo. O plano gratuito do Render não tem Shell, por isso o
 primeiro administrador cria-se no arranque: em Environment, definir
 `DJANGO_SUPERUSER_PHONE` (o teu número) e `DJANGO_SUPERUSER_PASSWORD`

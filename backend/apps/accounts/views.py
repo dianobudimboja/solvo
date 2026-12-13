@@ -11,6 +11,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.core.images import process_profile_image, replace_image
 
+from .email_otp import EmailError, send_email_code
 from .models import OTPCode, User
 from .serializers import OTPRequestSerializer, OTPVerifySerializer, UserSerializer
 from .sms import SMSError, send_sms
@@ -18,7 +19,7 @@ from .sms import SMSError, send_sms
 
 class OTPRequestView(APIView):
     serializer_class = OTPRequestSerializer
-    """Envia um código de 6 dígitos por SMS. Serve para registo e login."""
+    """Envia um código de 6 dígitos por SMS ou por email. Serve para registo e login."""
 
     permission_classes = [AllowAny]
     throttle_classes = [ScopedRateThrottle]
@@ -28,22 +29,26 @@ class OTPRequestView(APIView):
     def post(self, request):
         serializer = OTPRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        phone = serializer.validated_data["phone"]
+        phone = serializer.validated_data.get("phone", "")
+        email = serializer.validated_data.get("email", "")
 
-        if OTPCode.recent_count(phone) >= settings.OTP_MAX_PER_WINDOW:
+        if OTPCode.recent_count(phone, email) >= settings.OTP_MAX_PER_WINDOW:
             return Response(
                 {"detail": "Pediste vários códigos seguidos. Espera alguns minutos."},
                 status=status.HTTP_429_TOO_MANY_REQUESTS,
             )
         # Números de demonstração (revisão da Google Play / Apple, testes):
         # código fixo, sem SMS. Só os números listados em OTP_FIXED_CODES.
-        fixed = settings.OTP_FIXED_CODES.get(phone)
-        otp, code = OTPCode.issue(phone, code=fixed)
+        fixed = settings.OTP_FIXED_CODES.get(phone) if phone else None
+        otp, code = OTPCode.issue(phone, code=fixed, email=email)
         if fixed:
             return Response({"detail": "Código enviado."}, status=status.HTTP_202_ACCEPTED)
         try:
-            send_sms(phone, f"Solvo: o teu código é {code}. Expira em 5 minutos.")
-        except SMSError as exc:
+            if email:
+                send_email_code(email, code)
+            else:
+                send_sms(phone, f"Solvo: o teu código é {code}. Expira em 5 minutos.")
+        except (SMSError, EmailError) as exc:
             otp.delete()  # não conta para o limite um código que nunca chegou
             return Response({"detail": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
         return Response({"detail": "Código enviado."}, status=status.HTTP_202_ACCEPTED)
@@ -61,20 +66,27 @@ class OTPVerifyView(APIView):
     def post(self, request):
         serializer = OTPVerifySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        phone = serializer.validated_data["phone"]
+        phone = serializer.validated_data.get("phone", "")
+        email = serializer.validated_data.get("email", "")
         code = serializer.validated_data["code"]
 
-        otp = OTPCode.objects.filter(phone=phone, used_at__isnull=True).first()
+        otp = OTPCode.latest_open(phone, email)
         if otp is None or not otp.verify(code):
             return Response(
                 {"detail": "Código inválido ou expirado."}, status=status.HTTP_400_BAD_REQUEST
             )
 
         with transaction.atomic():
-            user, created = User.objects.get_or_create(phone=phone)
-            if not user.is_phone_verified:
-                user.is_phone_verified = True
-                user.save(update_fields=["is_phone_verified"])
+            if email:
+                user, created = User.objects.get_or_create(email=email)
+                if not user.is_email_verified:
+                    user.is_email_verified = True
+                    user.save(update_fields=["is_email_verified"])
+            else:
+                user, created = User.objects.get_or_create(phone=phone)
+                if not user.is_phone_verified:
+                    user.is_phone_verified = True
+                    user.save(update_fields=["is_phone_verified"])
         if not user.is_active:
             return Response({"detail": "Conta suspensa."}, status=status.HTTP_403_FORBIDDEN)
 
