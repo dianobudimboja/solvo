@@ -145,7 +145,7 @@ class JobSerializer(serializers.ModelSerializer):
         if not obj.contact_visible:
             return None
         other = obj.provider.user if self._user().pk == obj.client_id else obj.client
-        return {"name": str(other), "phone": other.phone}
+        return {"name": str(other), "phone": other.contact_number}
 
     def get_actions(self, obj) -> list[str]:
         """Acções que este utilizador pode fazer agora (a app mostra só estas)."""

@@ -47,7 +47,7 @@ export default function Profile() {
         />
         <Row style={{ flex: 1, flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
           <T v="h1">{user.name}</T>
-          <T muted>{phone(user.phone)}</T>
+          <T muted>{user.phone ? phone(user.phone) : user.email}</T>
         </Row>
       </Row>
 

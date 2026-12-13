@@ -86,8 +86,14 @@ export default function JobDetail() {
       {j.contact ? (
         <Card style={{ backgroundColor: c.mintSoft, borderColor: c.mintSoft }}>
           <T v="label">Contacto de {j.contact.name}</T>
-          <T v="h2">{phone(j.contact.phone)}</T>
-          <Button title="Ligar" icon={Phone} variant="secondary" onPress={() => Linking.openURL(`tel:${j.contact!.phone}`)} />
+          {j.contact.phone ? (
+            <>
+              <T v="h2">{phone(j.contact.phone)}</T>
+              <Button title="Ligar" icon={Phone} variant="secondary" onPress={() => Linking.openURL(`tel:${j.contact!.phone}`)} />
+            </>
+          ) : (
+            <T muted>Ainda não indicou um número. Fala com a pessoa pelas mensagens da app.</T>
+          )}
         </Card>
       ) : j.status === 'requested' ? (
         <T v="caption" muted>O contacto fica visível quando o prestador aceitar.</T>

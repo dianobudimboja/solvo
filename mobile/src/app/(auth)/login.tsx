@@ -15,7 +15,9 @@ export default function Login() {
   const { requestCode } = useAuth();
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const [mode, setMode] = useState<'phone' | 'email'>('phone');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [keyboard, setKeyboard] = useState(false);
@@ -40,14 +42,22 @@ export default function Login() {
   }, []);
 
   const digits = phone.replace(/\D/g, '');
-  const valid = /^9\d{8}$/.test(digits.replace(/^244/, ''));
+  const emailValue = email.trim().toLowerCase();
+  const valid = mode === 'phone'
+    ? /^9\d{8}$/.test(digits.replace(/^244/, ''))
+    : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailValue);
 
   async function submit() {
     setLoading(true);
     setError(null);
     try {
-      await requestCode(digits);
-      router.push({ pathname: '/verify', params: { phone: digits } });
+      if (mode === 'phone') {
+        await requestCode({ phone: digits });
+        router.push({ pathname: '/verify', params: { phone: digits } });
+      } else {
+        await requestCode({ email: emailValue });
+        router.push({ pathname: '/verify', params: { email: emailValue } });
+      }
     } catch (e) {
       setError(e);
     } finally {
@@ -82,22 +92,48 @@ export default function Login() {
           <ScrollView keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ gap: space[4] }}>
             <View style={{ gap: space[1] }}>
               <T v="h2">Entra no Solvo</T>
-              <T v="label" muted>Clientes e prestadores entram da mesma forma: só com o número.</T>
+              <T v="label" muted>
+                {mode === 'phone'
+                  ? 'Clientes e prestadores entram da mesma forma: só com o número.'
+                  : 'Entra com o teu email. Sem palavra-passe, sem custos.'}
+              </T>
             </View>
-            <Field
-              label="Número de telemóvel"
-              placeholder="923 456 789"
-              keyboardType="phone-pad"
-              autoComplete="tel"
-              textContentType="telephoneNumber"
-              value={phone}
-              onChangeText={setPhone}
-              returnKeyType="done"
-              onSubmitEditing={() => valid && submit()}
-              hint="Enviamos um código por SMS. Não precisas de palavra-passe."
-            />
+            {mode === 'phone' ? (
+              <Field
+                label="Número de telemóvel"
+                placeholder="923 456 789"
+                keyboardType="phone-pad"
+                autoComplete="tel"
+                textContentType="telephoneNumber"
+                value={phone}
+                onChangeText={setPhone}
+                returnKeyType="done"
+                onSubmitEditing={() => valid && submit()}
+                hint="Enviamos um código por SMS. Não precisas de palavra-passe."
+              />
+            ) : (
+              <Field
+                label="Email"
+                placeholder="o.teu@email.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="email"
+                textContentType="emailAddress"
+                value={email}
+                onChangeText={setEmail}
+                returnKeyType="done"
+                onSubmitEditing={() => valid && submit()}
+                hint="Enviamos um código para o teu email. Confirma também o spam."
+              />
+            )}
             <ErrorText error={error} />
             <Button title="Receber código" onPress={submit} loading={loading} disabled={!valid} />
+            <Button
+              variant="ghost"
+              title={mode === 'phone' ? 'Prefiro entrar com email' : 'Prefiro entrar com o telemóvel'}
+              onPress={() => { setError(null); setMode(mode === 'phone' ? 'email' : 'phone'); }}
+            />
             <T v="caption" color={c.inkMuted} style={{ textAlign: 'center' }}>
               Ao continuar, aceitas os Termos e a Política de Privacidade do Solvo.
             </T>

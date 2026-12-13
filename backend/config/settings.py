@@ -19,6 +19,10 @@ env = environ.Env(
     PROVIDER_REQUIRE_VERIFICATION=(bool, True),
     CSRF_TRUSTED_ORIGINS=(list, []),
     OTP_FIXED_CODES=(list, []),
+    OTP_EMAIL_BACKEND=(str, "apps.accounts.email_otp.ConsoleEmailBackend"),
+    BREVO_API_KEY=(str, ""),
+    BREVO_SENDER_EMAIL=(str, ""),
+    BREVO_SENDER_NAME=(str, "Solvo"),
     KAMBASMS_API_KEY=(str, ""),
     KAMBASMS_SENDER_ID=(str, ""),
     KAMBASMS_BASE_URL=(str, "https://api.kambasms.ao"),
@@ -237,6 +241,10 @@ def _fixed_codes(entries: list[str]) -> dict[str, str]:
 
 
 OTP_FIXED_CODES = _fixed_codes(env("OTP_FIXED_CODES"))
+OTP_EMAIL_BACKEND = env("OTP_EMAIL_BACKEND")
+BREVO_API_KEY = env("BREVO_API_KEY")
+BREVO_SENDER_EMAIL = env("BREVO_SENDER_EMAIL")
+BREVO_SENDER_NAME = env("BREVO_SENDER_NAME")
 OTP_LENGTH = 6
 OTP_TTL_SECONDS = 300
 OTP_MAX_ATTEMPTS = 5
