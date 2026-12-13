@@ -5,6 +5,8 @@ from django.urls import include, path
 from django.views.generic import TemplateView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
+from apps.core.views import account_deletion_request
+
 admin.site.site_header = "Solvo — administração"
 admin.site.site_title = "Solvo"
 
@@ -27,6 +29,7 @@ urlpatterns = [
     path(
         "privacidade/", TemplateView.as_view(template_name="privacidade.html"), name="privacidade"
     ),
+    path("eliminar-conta/", account_deletion_request, name="eliminar-conta"),
 ]
 
 if settings.DEBUG:

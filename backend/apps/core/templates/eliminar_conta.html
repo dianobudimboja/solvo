@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Solicite a eliminação da sua conta Solvo e dos dados pessoais associados."
+    />
+    <title>Solvo — Eliminação de Conta</title>
+
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 760px;
+        margin: 40px auto;
+        padding: 0 20px;
+        line-height: 1.7;
+        color: #0b1b33;
+        background: #fff;
+      }
+
+      h1 {
+        font-size: 28px;
+        margin-bottom: 10px;
+      }
+
+      h2 {
+        font-size: 20px;
+        margin-top: 32px;
+      }
+
+      p,
+      li {
+        font-size: 15px;
+      }
+
+      a {
+        color: #1769aa;
+      }
+
+      .meta {
+        color: #465468;
+      }
+
+      .card {
+        margin: 24px 0;
+        padding: 24px;
+        background: #f7f9fc;
+        border: 1px solid #dce4ee;
+        border-radius: 8px;
+      }
+
+      .notice {
+        margin: 24px 0;
+        padding: 18px 20px;
+        border-radius: 8px;
+        border: 1px solid #b6d4fe;
+        background: #eef5ff;
+      }
+
+      .notice-title {
+        margin: 0 0 8px;
+        font-size: 17px;
+        font-weight: 700;
+        color: #0b1b33;
+      }
+
+      .notice p {
+        margin: 6px 0;
+      }
+
+      .error-summary {
+        margin-bottom: 18px;
+        padding: 12px 16px;
+        border-radius: 6px;
+        border: 1px solid #f1b8b8;
+        background: #fdf2f2;
+        color: #8a1f1f;
+        font-size: 14px;
+      }
+
+      .field {
+        margin-bottom: 18px;
+      }
+
+      .field label {
+        display: block;
+        font-size: 15px;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+
+      .help {
+        display: block;
+        font-size: 13px;
+        color: #465468;
+        margin-top: 5px;
+      }
+
+      input[type="text"],
+      textarea {
+        width: 100%;
+        padding: 11px 12px;
+        font: inherit;
+        font-size: 15px;
+        color: #0b1b33;
+        background: #fff;
+        border: 1px solid #c5d0de;
+        border-radius: 6px;
+      }
+
+      input[type="text"]:focus,
+      textarea:focus {
+        outline: 2px solid #1769aa;
+        outline-offset: 1px;
+        border-color: #1769aa;
+      }
+
+      .checkbox-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin: 18px 0 22px;
+      }
+
+      .checkbox-row input[type="checkbox"] {
+        margin-top: 5px;
+        width: 18px;
+        height: 18px;
+        flex: 0 0 auto;
+        accent-color: #1769aa;
+      }
+
+      .checkbox-row label {
+        font-size: 14px;
+        font-weight: 400;
+        margin: 0;
+      }
+
+      .field-error {
+        margin: 6px 0 0;
+        font-size: 13px;
+        color: #8a1f1f;
+      }
+
+      button[type="submit"] {
+        display: inline-block;
+        padding: 12px 22px;
+        font: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        color: #fff;
+        background: #1769aa;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        min-height: 44px;
+      }
+
+      button[type="submit"]:hover {
+        background: #12568c;
+      }
+
+      button[type="submit"]:focus-visible {
+        outline: 2px solid #0b1b33;
+        outline-offset: 2px;
+      }
+
+      footer {
+        margin-top: 50px;
+        padding-top: 20px;
+        border-top: 1px solid #ddd;
+        font-size: 13px;
+        color: #666;
+      }
+
+      @media (max-width: 600px) {
+        body {
+          margin: 24px auto;
+        }
+
+        h1 {
+          font-size: 24px;
+        }
+
+        .card {
+          padding: 18px;
+        }
+
+        button[type="submit"] {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>Eliminação de Conta do Solvo</h1>
+
+    <p class="meta">
+      Utilize esta página para solicitar a eliminação da sua conta na aplicação
+      <strong>Solvo</strong> e dos dados pessoais associados. Responsável pelo
+      tratamento: Diano C. Budimbo Já, Luanda, Angola. Consulte também a nossa
+      <a href="{% url 'privacidade' %}">Política de Privacidade</a>.
+    </p>
+
+    {% if submitted %}
+      <section class="notice" role="status" aria-live="polite">
+        <p class="notice-title">Pedido de eliminação recebido</p>
+        <p>
+          Registámos a recepção do seu pedido associado ao identificador
+          <strong>{{ submitted_identifier }}</strong>.
+        </p>
+        <p>
+          <strong>A sua conta e os seus dados ainda não foram eliminados.</strong>
+          Este formulário regista apenas a solicitação inicial. Caso exista uma
+          conta Solvo associada ao contacto indicado, a eliminação só será
+          executada depois de validar a identidade do respectivo titular através
+          desse canal, de modo a impedir eliminações por terceiros.
+        </p>
+        <p>
+          Se precisar de esclarecimentos adicionais, contacte
+          <a href="mailto:diano.budimboja@gmail.com">diano.budimboja@gmail.com</a>.
+        </p>
+      </section>
+    {% endif %}
+
+    <section class="card" aria-labelledby="form-title">
+      <h2 id="form-title" style="margin-top: 0">Solicitar eliminação de conta</h2>
+
+      <form method="post" action="{% url 'eliminar-conta' %}">
+        {% csrf_token %}
+
+        {% if form.errors %}
+          <div class="error-summary" role="alert">
+            Verifique os campos assinalados antes de submeter o pedido.
+          </div>
+        {% endif %}
+
+        <div class="field">
+          <label for="{{ form.identifier.id_for_label }}">
+            {{ form.identifier.label }}
+          </label>
+          <input
+            type="text"
+            name="{{ form.identifier.html_name }}"
+            id="{{ form.identifier.id_for_label }}"
+            value="{{ form.identifier.value|default_if_none:'' }}"
+            placeholder="nome@exemplo.com ou 923 456 789"
+            autocomplete="username"
+            maxlength="254"
+            required
+          />
+          <span class="help">
+            Indique o endereço de email ou o número de telefone angolano utilizado
+            na sua conta Solvo.
+          </span>
+          {% for error in form.identifier.errors %}
+            <p class="field-error">{{ error }}</p>
+          {% endfor %}
+        </div>
+
+        <div class="field">
+          <label for="{{ form.reason.id_for_label }}">
+            {{ form.reason.label }}
+          </label>
+          <textarea
+            name="{{ form.reason.html_name }}"
+            id="{{ form.reason.id_for_label }}"
+            rows="3"
+            maxlength="500"
+            placeholder="Se desejar, indique o motivo do pedido"
+          >{{ form.reason.value|default_if_none:'' }}</textarea>
+          {% for error in form.reason.errors %}
+            <p class="field-error">{{ error }}</p>
+          {% endfor %}
+        </div>
+
+        <div class="checkbox-row">
+          <input
+            type="checkbox"
+            name="{{ form.confirm_request.html_name }}"
+            id="{{ form.confirm_request.id_for_label }}"
+            {% if form.confirm_request.value %}checked{% endif %}
+            required
+          />
+          <label for="{{ form.confirm_request.id_for_label }}">
+            {{ form.confirm_request.label }}
+          </label>
+        </div>
+        {% for error in form.confirm_request.errors %}
+          <p class="field-error" style="margin-top: -12px; margin-bottom: 16px">{{ error }}</p>
+        {% endfor %}
+
+        <button type="submit">Solicitar eliminação de conta</button>
+      </form>
+    </section>
+
+    <h2>1. Como funciona o processo de eliminação</h2>
+    <ol>
+      <li>
+        <strong>Submissão do pedido:</strong> indica o email ou número de telefone
+        da conta que pretende eliminar. Por motivos de segurança e privacidade, esta
+        página não confirma se um determinado endereço ou número está registado no
+        Solvo.
+      </li>
+      <li>
+        <strong>Validação de identidade:</strong> a simples submissão deste pedido
+        não elimina nenhuma conta. Antes de executar qualquer eliminação, a equipa
+        do Solvo valida a titularidade através do email ou número de telefone
+        associado à conta para garantir que terceiros não possam apagar contas
+        alheias.
+      </li>
+      <li>
+        <strong>Execução da eliminação:</strong> após a validação da identidade do
+        titular, o encerramento da conta e a eliminação ou anonimização dos dados
+        aplicáveis são processados no prazo máximo de 30 dias.
+      </li>
+    </ol>
+
+    <h2>2. Dados que são eliminados</h2>
+    <p>Após confirmação da identidade e conclusão do pedido, são eliminados:</p>
+    <ul>
+      <li>
+        <strong>Dados da conta:</strong> nome, endereço de email, número de
+        telefone, telefone de contacto e fotografia de perfil.
+      </li>
+      <li>
+        <strong>Perfil de prestador (quando aplicável):</strong> descrição
+        profissional, serviços publicados, logótipo e fotografias de portefólio.
+      </li>
+      <li>
+        <strong>Documentos de verificação:</strong> fotografias de documentos de
+        identificação (BI) e selfies armazenadas para verificação de prestadores.
+      </li>
+      <li>
+        <strong>Dados de acesso:</strong> códigos temporários de autenticação e
+        sessões associadas à conta.
+      </li>
+    </ul>
+
+    <h2>3. Dados que podem ser conservados ou anonimizados</h2>
+    <p>
+      Tal como descrito na
+      <a href="{% url 'privacidade' %}">Política de Privacidade</a>, após o
+      encerramento da conta determinados registos mínimos — como histórico de
+      serviços concluídos, avaliações ou registos de moderação e denúncias — podem
+      ser conservados ou anonimizados apenas pelo período necessário ao
+      cumprimento de obrigações legais, segurança da plataforma ou prevenção de
+      fraude.
+    </p>
+
+    <h2>4. Contactos</h2>
+    <p>
+      Caso tenha dificuldades em submeter o pedido ou pretenda acompanhar uma
+      solicitação em curso, contacte o responsável pelo tratamento de dados:
+    </p>
+    <p>
+      <b>Responsável:</b> Diano C. Budimbo Já<br />
+      <b>Localização:</b> Luanda, Angola<br />
+      <b>Email:</b>
+      <a href="mailto:diano.budimboja@gmail.com">diano.budimboja@gmail.com</a>
+    </p>
+
+    <footer>© 2026 Solvo. Todos os direitos reservados.</footer>
+  </body>
+</html>
